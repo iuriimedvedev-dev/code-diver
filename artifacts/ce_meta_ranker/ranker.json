@@ -1,0 +1,66 @@
+{
+  "manifest_version": 1,
+  "format": "lightgbm_txt",
+  "model_file": "ce_meta_ranker.lgb.txt",
+  "feature_names": [
+    "ce_score",
+    "ce_score_rank",
+    "fan_in_prior",
+    "role_prior",
+    "base_fused_score",
+    "base_fused_rank",
+    "lexical_overlap",
+    "dir_depth",
+    "path_name_length",
+    "is_test_path",
+    "file_ext_java",
+    "file_ext_kt",
+    "file_ext_xml",
+    "file_ext_md",
+    "query_term_count",
+    "dir_proximity"
+  ],
+  "seed": 42,
+  "test_fraction": 0.2,
+  "metrics": {
+    "backend": "lightgbm",
+    "features": "ce_meta_features.jsonl",
+    "train_queries": 856,
+    "test_queries": 209,
+    "train": {
+      "ndcg@10": 0.877591609325474,
+      "recall@10": 0.873333802264919,
+      "base_ndcg@10": 0.720139560605466,
+      "base_recall@10": 0.8297287649963782,
+      "queries": 856.0
+    },
+    "test": {
+      "ndcg@10": 0.8107683061289273,
+      "recall@10": 0.8569936204146731,
+      "base_ndcg@10": 0.704360488219547,
+      "base_recall@10": 0.820559352927774,
+      "queries": 209.0
+    }
+  },
+  "type": "ce_meta_ranker",
+  "training_provenance": {
+    "trained_at": "2026-09-04",
+    "experiment": "H-91a",
+    "trainer": "scripts/train_ce_meta_ranker.py",
+    "pipeline": "python",
+    "dataset": "1065-case large-codebase retrieval benchmark (856 train / 209 test queries)",
+    "embedder": {
+      "model": "mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ",
+      "backend": "mlx (vllm-metal / OpenAI-compatible :8001)",
+      "dimensions": 1024
+    },
+    "cross_encoder_reranker": {
+      "model": "Qwen3-Reranker-0.6B-Q4_K_M.gguf",
+      "repo": "Voodisss/Qwen3-Reranker-0.6B-GGUF-llama_cpp",
+      "backend": "llama.cpp (llama-server --embedding --reranking --pooling rank)",
+      "sha256": "c04f5f5657c52e04538c455e8c62817db3d3b795b39e9f547f8581510445f075",
+      "score_scale": "probability [0, 1]"
+    },
+    "notes": "Trained on llama.cpp GGUF cross-encoder probabilities with MLX 4-bit DWQ embeddings. Reused across llama.cpp GGUF and vLLM-metal MLX CE backends; when switching embedder to Qwen3-Embedding-0.6B-Q8_0.gguf, validate on your target corpus (observed -4.4 pp shift on hard FileHit@5 without retraining vs 0.0 pp without meta-ranker)."
+  }
+}
