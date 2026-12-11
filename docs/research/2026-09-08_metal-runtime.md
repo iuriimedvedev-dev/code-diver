@@ -151,6 +151,6 @@ Copied, byte-for-byte verified JSON evidence is under:
 artifacts/research/2026-09-08_metal-runtime/
 ```
 
-It contains the failed first-attempt trio, corrected `v2` payload/raw/summary files, and `token_counts_v2.json`. The durable originals remain under `/Users/iurii.medvedev/.junie/shared/subagent-artifacts/metal-runtime-2026-09-08/`.
+It contains the failed first-attempt trio, corrected `v2` payload/raw/summary files, and `token_counts_v2.json`. The durable originals remain under `<external-artifacts>/metal-runtime-2026-09-08/`.
 
 The experiment supports only this conclusion: the explicit `MTL0` llama-server profile served the same model successfully and produced nearly identical rankings on this tiny fixed sample. It does not isolate GPU utilization, does not compare MLX, and does not justify a source integration change. Any MLX coding/integration decision still requires separate approval and a benchmark with an actually installed MLX runtime.

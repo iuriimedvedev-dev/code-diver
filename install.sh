@@ -3,7 +3,7 @@ set -eu
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 repo=${CODE_DIVER_REPOSITORY:-iuriimedvedev-dev/code-diver}
-version=${CODE_DIVER_VERSION:-v0.6.5}
+version=${CODE_DIVER_VERSION:-v1.0.0}
 case "$repo" in *[!A-Za-z0-9_./-]*|*..*|/*|*/|'') fail 'Invalid release repository.' ;; esac
 case "$version" in *[!A-Za-z0-9_.-]*|.|..|'') fail 'Invalid release version.' ;; esac
 for tool in curl tar uname mktemp chmod mv mkdir cp rm; do
@@ -67,6 +67,40 @@ cp "$work/code-diver" "$stage" || fail 'Cannot copy executable.'
 chmod 755 "$stage" || fail 'Cannot mark executable runnable.'
 mv -f "$stage" "$install_dir/code-diver" || fail 'Cannot install executable.'
 stage=
+model_dir=
+if [ "$os" = apple-darwin ]; then
+    if [ -n "${HOME:-}" ]; then
+        model_dir="$HOME/Library/Application Support/code-diver/models"
+    fi
+elif [ -n "${XDG_DATA_HOME:-}" ]; then
+    model_dir="$XDG_DATA_HOME/code-diver/models"
+elif [ -n "${HOME:-}" ]; then
+    model_dir="$HOME/.local/share/code-diver/models"
+fi
+if [ -n "$model_dir" ] \
+    && tar -xzf "$work/archive.tar.gz" -C "$work" ce_meta_ranker/ce_meta_ranker.lgb.txt 2>/dev/null \
+    && [ ! -L "$work/ce_meta_ranker" ] \
+    && [ -f "$work/ce_meta_ranker/ce_meta_ranker.lgb.txt" ] \
+    && [ ! -L "$work/ce_meta_ranker/ce_meta_ranker.lgb.txt" ]; then
+    if mkdir -p "$model_dir" 2>/dev/null \
+        && stage=$(mktemp "$model_dir/.ce_meta_ranker.XXXXXX" 2>/dev/null) \
+        && cp "$work/ce_meta_ranker/ce_meta_ranker.lgb.txt" "$stage" 2>/dev/null \
+        && chmod 644 "$stage" 2>/dev/null \
+        && mv -f "$stage" "$model_dir/ce_meta_ranker.lgb.txt" 2>/dev/null; then
+        stage=
+        printf 'PASS: installed meta-ranker model to %s/ce_meta_ranker.lgb.txt.\n' "$model_dir"
+    else
+        if [ -n "$stage" ]; then
+            rm -f "$stage"
+            stage=
+        fi
+        printf 'WARN: could not install optional meta-ranker model to %s.\n' "$model_dir" >&2
+    fi
+fi
+if [ "${CODE_DIVER_SKIP_SETUP:-0}" = 1 ]; then
+    printf 'PASS: installed code-diver to %s/code-diver (setup skipped; CODE_DIVER_SKIP_SETUP=1). Add %s to PATH if needed.\n' "$install_dir" "$install_dir"
+    exit 0
+fi
 printf 'PASS: installed code-diver. Running setup.\n'
 if ( : < /dev/tty ) 2>/dev/null; then
     "$install_dir/code-diver" setup < /dev/tty || fail 'Setup failed; rerun code-diver setup in a terminal.'

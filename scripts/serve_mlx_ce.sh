@@ -38,7 +38,7 @@ MLX_CE_BLOCK_SIZE="${MLX_CE_BLOCK_SIZE:-16}"
 MLX_CE_GPU_UTIL="${MLX_CE_GPU_UTIL:-0.35}"
 MLX_CE_MEM_FRACTION="${MLX_CE_MEM_FRACTION:-0.35}"
 export HF_HUB_CACHE="${HF_HUB_CACHE:-$REPO_ROOT/.tmp/mlx-model-cache/huggingface}"
-MLX_CE_LOG="${MLX_CE_LOG:-/private/tmp/vllm-metal-ce-${MLX_CE_PORT}.log}"
+MLX_CE_LOG="${MLX_CE_LOG:-${TMPDIR:-/tmp}/vllm-metal-ce-${MLX_CE_PORT}.log}"
 # Official Qwen3 reranker chat template extracted from the snapshot
 # (tokenizer_config.json -> chat_template). If unset/missing, vLLM falls back
 # to the tokenizer's built-in template with a warning (see README).
@@ -65,7 +65,7 @@ fi
 export VLLM_ENABLE_V1_MULTIPROCESSING=0
 export VLLM_METAL_USE_PAGED_ATTENTION=1
 export VLLM_METAL_MEMORY_FRACTION="$MLX_CE_MEM_FRACTION"
-# Pin rendezvous to loopback: vllm otherwise picks the Cloudflare WARP interface
+# Pin rendezvous to loopback: vllm otherwise picks a VPN/non-loopback interface
 # and hangs in gloo parallel_state (same trap as scripts/serve_embedder.sh).
 export VLLM_HOST_IP="${VLLM_HOST_IP:-127.0.0.1}"
 export GLOO_SOCKET_IFNAME="${GLOO_SOCKET_IFNAME:-lo0}"

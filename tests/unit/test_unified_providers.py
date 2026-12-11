@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
-import pytest
 
 from code_diver.config import AppConfig
 from code_diver.config.generation_config import GenerationConfig
@@ -15,7 +11,6 @@ from code_diver.settings import (
     EmbeddingProviderId,
     GenerationProviderId,
     ProviderResolver,
-    read_jbcentral_config,
 )
 
 
@@ -27,59 +22,32 @@ def test_is_huggingface_repo_id() -> None:
     assert is_huggingface_repo_id("") is False
 
 
-def test_read_jbcentral_config_custom_file(tmp_path: Path) -> None:
-    cfg_file = tmp_path / "config.json"
-    cfg_file.write_text(
-        json.dumps({"proxy_port": 19517, "proxy_secret": "test_secret_123"}),
-        encoding="utf-8",
-    )
-    loaded = read_jbcentral_config(cfg_file)
-    assert loaded is not None
-    assert loaded.port == 19517
-    assert loaded.secret == "test_secret_123"
-
-
-def test_provider_resolver_jbcentral(monkeypatch, tmp_path: Path) -> None:
-    cfg_file = tmp_path / "config.json"
-    cfg_file.write_text(
-        json.dumps({"proxy_port": 19517, "proxy_secret": "abc_secret"}),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(Defaults, "JBCENTRAL_CONFIG_PATH", cfg_file)
-
-    gen_res = ProviderResolver.resolve_generation("jbcentral", model="gpt-4o")
-    assert gen_res.url == "http://127.0.0.1:19517/wire/abc_secret/codex/openai/v1/responses"
-    assert gen_res.api_key == "abc_secret"
-    assert gen_res.headers["Authorization"] == "Bearer abc_secret"
-
-    # Agent overrides: antigravity / gemini
-    gen_res_gemini = ProviderResolver.resolve_generation(
-        "jbcentral", model="gemini-3.5-flash-lite", jbcentral_agent="gemini"
-    )
-    assert gen_res_gemini.url == "http://127.0.0.1:19517/wire/abc_secret/gemini/openai/v1/chat/completions"
-    assert gen_res_gemini.model == "gemini-3.5-flash-lite"
-
-    # Env agent override
-    monkeypatch.setenv("JBCENTRAL_AGENT", "antigravity")
-    gen_res_env = ProviderResolver.resolve_generation("jbcentral", model="gemini-3.5-flash-lite")
-    assert gen_res_env.url == "http://127.0.0.1:19517/wire/abc_secret/antigravity/openai/v1/chat/completions"
-    monkeypatch.delenv("JBCENTRAL_AGENT", raising=False)
-
-    emb_res = ProviderResolver.resolve_embedding("jbcentral")
-    assert emb_res.url == "http://127.0.0.1:19517/wire/abc_secret/codex/openai/v1/embeddings"
-    assert emb_res.api_key == "abc_secret"
-
-
 def test_provider_resolver_litellm(monkeypatch) -> None:
+    monkeypatch.delenv("LITELLM_BASE_URL", raising=False)
+    monkeypatch.delenv("LITELLM_URL", raising=False)
+    monkeypatch.delenv("LITELLM_API_URL", raising=False)
     monkeypatch.setenv("LITE_LLM_KEY", "custom_litellm_key")
     gen_res = ProviderResolver.resolve_generation("litellm")
-    assert gen_res.url == "https://litellm.labs.jb.gg/v1/chat/completions"
+    assert gen_res.url == "http://localhost:4000/v1/chat/completions"
     assert gen_res.api_key == "custom_litellm_key"
     assert gen_res.headers["Authorization"] == "Bearer custom_litellm_key"
 
     emb_res = ProviderResolver.resolve_embedding("litellm")
-    assert emb_res.url == "https://litellm.labs.jb.gg/v1/embeddings"
+    assert emb_res.url == "http://localhost:4000/v1/embeddings"
     assert emb_res.api_key == "custom_litellm_key"
+
+
+def test_provider_resolver_litellm_base_url_override(monkeypatch) -> None:
+    monkeypatch.setenv("LITELLM_BASE_URL", "http://my-proxy.local:4000")
+    monkeypatch.setenv("LITELLM_API_KEY", "proxy_key")
+
+    gen_res = ProviderResolver.resolve_generation("litellm", model="my-model")
+    assert gen_res.url == "http://my-proxy.local:4000/v1/chat/completions"
+    assert gen_res.api_key == "proxy_key"
+    assert gen_res.model == "my-model"
+
+    emb_res = ProviderResolver.resolve_embedding("litellm")
+    assert emb_res.url == "http://my-proxy.local:4000/v1/embeddings"
 
 
 def test_provider_resolver_local() -> None:
@@ -103,17 +71,13 @@ def test_provider_resolver_openai(monkeypatch) -> None:
     assert emb_res.api_key == "test_openai_key"
 
 
-def test_create_generation_provider_unified(monkeypatch, tmp_path: Path) -> None:
-    cfg_file = tmp_path / "config.json"
-    cfg_file.write_text(
-        json.dumps({"proxy_port": 19517, "proxy_secret": "jb_secret"}),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(Defaults, "JBCENTRAL_CONFIG_PATH", cfg_file)
+def test_create_generation_provider_unified(monkeypatch) -> None:
+    monkeypatch.setenv("LITELLM_BASE_URL", "http://localhost:4000/v1")
+    monkeypatch.setenv("LITELLM_API_KEY", "proxy_key")
 
     config = AppConfig(
         generation=GenerationConfig(
-            provider="jbcentral",
+            provider=GenerationProviderId.LITELLM.value,
             model="gpt-5",
         )
     )
@@ -121,18 +85,14 @@ def test_create_generation_provider_unified(monkeypatch, tmp_path: Path) -> None
     assert provider is not None
 
 
-def test_create_embedding_provider_unified(monkeypatch, tmp_path: Path) -> None:
-    cfg_file = tmp_path / "config.json"
-    cfg_file.write_text(
-        json.dumps({"proxy_port": 19517, "proxy_secret": "jb_secret"}),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(Defaults, "JBCENTRAL_CONFIG_PATH", cfg_file)
+def test_create_embedding_provider_unified(monkeypatch) -> None:
+    monkeypatch.setenv("LITELLM_BASE_URL", "http://localhost:4000/v1")
+    monkeypatch.setenv("LITELLM_API_KEY", "proxy_key")
 
     emb = create_embedding_provider(
-        provider=EmbeddingProviderId.JBCENTRAL.value,
+        provider=EmbeddingProviderId.LITELLM.value,
         model="text-embedding-3-small",
     )
     assert emb is not None
-    assert emb.url == "http://127.0.0.1:19517/wire/jb_secret/codex/openai/v1/embeddings"
-    assert emb.api_key == "jb_secret"
+    assert emb.url == "http://localhost:4000/v1/embeddings"
+    assert emb.api_key == "proxy_key"

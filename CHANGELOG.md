@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
+### Added
+
+- **Rust single-binary GA (`code-diver` 1.0.0)**: unified single binary covering `setup`, `daemon`, `update-index`, `index`, `search`, `read`, `grep`, `tree`, `symbols`, `info`, `doctor`, `mcp`, `serve`, and `shim`, including `--path-prefix` support on CLI `code-diver search`.
+- **Committed CE Meta-Ranker Weights & Release Bundling**: tracked Stage-4 LightGBM LambdaRank artifacts in `artifacts/ce_meta_ranker/{ce_meta_ranker.lgb.txt,ranker.json,README.md}` with full training provenance; `.github/workflows/release.yml` bundles `ce_meta_ranker/` in release tarballs alongside a standalone asset; `install.sh` installs the meta-ranker model fail-soft and supports `CODE_DIVER_SKIP_SETUP=1`.
+- **Deployment & Hygiene**: Streamable HTTP MCP with OAuth 2.1/TLS, Kubernetes Kustomize overlays with a sized embedder component, parameterized `systemd-user` units (`%h`), daemon child-exit retry fix, and full repository sanitization removing internal/personal paths, hardcodes, and stray artifacts.
+
+### Changed
+
+- **MCP Surface Hardening & `code_diver_grep` Removal**: removed `code_diver_grep` from the MCP tool surface (agents use native grep/ripgrep; CLI `code-diver grep` remains and is now backed by parallel `ripgrep` crates `grep-regex`, `grep-searcher`, and `ignore::WalkParallel`); added MCP `initialize` `instructions`, tool `annotations`, property-level descriptions, explicit schema `maximum` bounds, `path_prefix` validation and lexical admission, `spawn_blocking` for `code_diver_info`, cached `shim` `tools/list` with `CANDIDATE_LIMIT_MAX` fallback, CLI-over-profile precedence, and `ctx.config.seed_limit` wiring.
+
 ## [0.6.5] - 2026-10-13
 
 ### Added
@@ -33,10 +45,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Credits
 
-- `serve`, `shim`, `health` and the read confinement are ported from patches by
-  Angkira (`cortex/0.4.5-patched`, based on v0.4.5) and re-implemented on top of
-  0.6.0. His `--qdrant-collection` fix was already covered by 0.6.0; this release
-  adds tests for it.
+- `serve`, `shim`, `health` and the read confinement are ported from community
+  patches (based on v0.4.5) and re-implemented on top of 0.6.0. The
+  `--qdrant-collection` fix was already covered by 0.6.0; this release adds
+  tests for it.
 
 ## [0.6.0] - 2026-10-12
 
@@ -48,7 +60,7 @@ All notable changes to this project are documented here. The format follows
 - Search results carry a preview of the matched content, a title and the line
   range by default (`preview_chars` 400).
 - Search profiles: `--config <file>` loads a TOML profile with the keys of the
-  H-91a configuration (`profiles/h91a-pier.toml`, `profiles/h91a-intellij.toml`);
+  H-91a configuration (`profiles/h91a-medium.toml`, `profiles/h91a-intellij.toml`);
   unknown keys are an error that names the key.
 
 ### Fixed
@@ -58,7 +70,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Known gaps
 
-- H-91a parity with the Python reference is not reached: on the 100 Pier code
+- H-91a parity with the Python reference is not reached: on the 100 medium-repo code
   questions hit@10 is 84-86% against 94%. The H-91a profile is experimental;
   several of its keys are read but not applied yet (see `docs/PARITY.md`). The
   defaults stay unchanged.

@@ -76,7 +76,7 @@ Code retrieval has evolved across three distinct generations:
 | :--- | :--- | :--- |
 | **Code Embeddings (Bi-encoders)** | `voyage-code-002`, `E5-Mistral-7B`, `Qwen3-Embedding-0.6B/8B`, `jina-embeddings-v3` | Task LoRAs, multi-stage contrastive pretraining, long context (8k-32k). |
 | **Neural Cross-Encoders (Rerankers)** | `Qwen3-Reranker-0.6B/8B`, `bge-reranker-v2-m3`, `Cohere Rerank 3.5` | Token-level cross-attention over truncated headers + signatures. |
-| **Hybrid Search Engines** | `code-diver Native (Rust)`, `jbcontext`, `Sourcegraph Cody`, `GitHub Blackbird` | Fast inverted index (BM25) + vector k-NN + AST graph propagation + cross-encoder re-scoring. |
+| **Hybrid Search Engines** | `code-diver Native (Rust)`, `Reference Baseline`, `Sourcegraph Cody`, `GitHub Blackbird` | Fast inverted index (BM25) + vector k-NN + AST graph propagation + cross-encoder re-scoring. |
 | **Agentic / Long-Context Localization** | `RepoQA (EvalPlus)`, `SWE-bench Localization` | Tree-sitter outline traversal, file dependency topological ordering, test-driven self-verification. |
 
 ---

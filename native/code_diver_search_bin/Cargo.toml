@@ -1,6 +1,6 @@
 [package]
 name = "code_diver_search_bin"
-version = "0.6.5"
+version = "1.0.0"
 edition = "2024"
 default-run = "code-diver"
 
@@ -15,6 +15,8 @@ path = "src/compat_main.rs"
 [dependencies]
 anyhow = "1"
 clap = { version = "4.6.6", features = ["derive"] }
+grep-regex = "0.1"
+grep-searcher = "0.1"
 ignore = "0.4.33"
 regex = "1.13.1"
 reqwest = { version = "0.13.4", features = ["json"] }

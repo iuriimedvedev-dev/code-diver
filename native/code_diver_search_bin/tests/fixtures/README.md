@@ -8,7 +8,7 @@ content and no generated production catalogs are included. Total size is under
 Oracle references: `FileSummaryItemBuilder`, `FileManifestItemBuilder` and
 `GenericStrategy` in the read-only Python tree. These are reference-derived
 template goldens, not outputs from running Python. The task prohibits all Python
-reference generation. Existing Pier catalog comparison supplies an independent
+reference generation. Existing example catalog comparison supplies an independent
 real generic-lane parity measurement; see STATUS.md for counts and limitations.
 
 The harness verifies both contents, item names, empty symbols and the ten-field

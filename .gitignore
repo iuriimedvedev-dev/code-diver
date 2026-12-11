@@ -1,10 +1,17 @@
 .code-diver/
 .code_diver_remote_ingest/
 .benchmarks/
+.session/
+.plans/
 .env
 
 # Local experiment artifacts (feature dumps, trained rankers)
-artifacts/
+artifacts/*
+!artifacts/ce_meta_ranker/
+artifacts/ce_meta_ranker/*
+!artifacts/ce_meta_ranker/ce_meta_ranker.lgb.txt
+!artifacts/ce_meta_ranker/ranker.json
+!artifacts/ce_meta_ranker/README.md
 
 # Python
 __pycache__/

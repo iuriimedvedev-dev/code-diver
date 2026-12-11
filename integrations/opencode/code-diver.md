@@ -20,14 +20,14 @@ You have direct access to the Code Diver MCP toolset:
    - Use this when orchestrating multiple searches or when deep semantic multi-query exploration is needed without blocking context.
 3. **`code_diver_symbols`**:
    - Extract AST-parsed symbol definitions (classes, functions, methods, line ranges) for a target file or repo directory.
-4. **`code_diver_grep`**:
-   - High-speed gitignore-aware text/regex search across source files.
-5. **`code_diver_read`**:
+4. **`code_diver_read`**:
    - Bounded excerpt reader (`start_line`, `lines`) to inspect discovered code without blowing up the context window.
-6. **`code_diver_tree`**:
+5. **`code_diver_tree`**:
    - Directory hierarchy view respecting `.gitignore`.
-7. **`code_diver_info`**:
+6. **`code_diver_info`**:
    - Index, collection size, vector store, and model footprint statistics.
+
+*(For exact literal or regex text search, use your native `grep`/ripgrep tool; the standalone CLI `code-diver grep` remains available, powered by ripgrep crates.)*
 
 ### Workflow & Best Practices
 - **Step 1 (Explore & Retrieve)**: Start with `code_diver_search` with a natural language or conceptual query.

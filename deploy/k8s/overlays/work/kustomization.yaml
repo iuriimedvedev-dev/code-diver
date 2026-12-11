@@ -44,7 +44,7 @@ components:
 images:
   - name: code-diver
     newName: registry.work.example/code-diver/code-diver
-    newTag: "0.6.5"
+    newTag: "1.0.0"
 
 # Guard, not a scaling knob: the local catalog + SQLite OAuth store are
 # single-writer.

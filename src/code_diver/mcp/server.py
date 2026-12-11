@@ -11,10 +11,8 @@ from mcp.server.mcpserver import MCPServer
 
 from .. import build_version
 from ..config import ConfigLoader
-from ..inspection.grep_service import GrepService
 from ..inspection.info_service import InfoService
 from ..inspection.read_excerpt_service import ReadExcerptService
-from ..inspection.rg_service import RgService
 from ..inspection.symbols_service import SymbolsService
 from ..inspection.tree_service import TreeService
 from ..runtime.search_runtime import SearchRuntime
@@ -83,21 +81,10 @@ def create_mcp_server(config_path: Path | str = "code-diver.yml") -> MCPServer:
     def read_file(file: str, start_line: int = 1, lines: int = 100) -> str:
         """Read file excerpt."""
         config, _ = get_runtime()
-        return ReadExcerptService(config.root).render(path=file, start_line=start_line, lines=lines)
-
-    @server.tool(
-        name="code_diver_grep",
-        description="Search literal text or regex patterns across the codebase.",
-    )
-    def grep(pattern: str, path: str | None = None, limit: int = 50, regex: bool = False) -> str:
-        """Grep codebase."""
-        config, _ = get_runtime()
-        matches = GrepService(config.root).search(pattern=pattern, path=path, limit=limit, regex=regex)
-        return json.dumps(
-            [{"path": m.path, "line": m.line, "text": m.text} for m in matches],
-            ensure_ascii=False,
-            indent=2,
-        )
+        try:
+            return ReadExcerptService(config.root).render(path=file, start_line=start_line, lines=lines)
+        except ValueError as exc:
+            return f"Error reading file: {exc}"
 
     @server.tool(
         name="code_diver_symbols",
@@ -154,8 +141,12 @@ def create_mcp_server(config_path: Path | str = "code-diver.yml") -> MCPServer:
                 }
                 if include_symbols:
                     try:
-                        syms = SymbolsService(config.root).list_symbols(path=r.item.path, limit=20)
-                        item_dict["file_symbols"] = [s.name for s in syms]
+                        payload = SymbolsService(config.root).structured(path=r.item.path, limit=20)
+                        item_dict["file_symbols"] = [
+                            symbol["name"]
+                            for symbol in payload.get("symbols", [])
+                            if symbol.get("name")
+                        ]
                     except Exception:
                         item_dict["file_symbols"] = []
                 items.append(item_dict)

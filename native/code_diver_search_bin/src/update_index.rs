@@ -925,7 +925,7 @@ mod lock_tests {
             )
             .unwrap();
         let mut config = RuntimeConfig::default();
-        config.profile.index_name = Some("pier".into());
+        config.profile.index_name = Some("example".into());
         config.profile.artifact_url = Some(format!("http://{address}"));
         config.secrets.insert(
             "artifacts".into(),
@@ -956,7 +956,7 @@ mod lock_tests {
             .as_object_mut()
             .unwrap()
             .remove(&name);
-        let base = reqwest::Url::parse("https://example.invalid/pier/").unwrap();
+        let base = reqwest::Url::parse("https://example.invalid/example/").unwrap();
         let error = artifact_specs(&metadata, &base).unwrap_err().to_string();
         for expected in [&name, "owner", "SHA-256", "index-metadata.json"] {
             assert!(error.contains(expected), "{error}");
@@ -973,7 +973,7 @@ mod lock_tests {
             let mut request = [0; 4096];
             let size = stream.read(&mut request).unwrap();
             let request = String::from_utf8_lossy(&request[..size]);
-            assert!(request.starts_with("GET /shared/pier/index-metadata.json "));
+            assert!(request.starts_with("GET /shared/example/index-metadata.json "));
             stream
                 .write_all(
                     b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
@@ -990,7 +990,7 @@ mod lock_tests {
             .put("artifacts", &SecretValue::new(secret.into()).unwrap())
             .unwrap();
         let mut config = RuntimeConfig::default();
-        config.profile.index_name = Some("pier".into());
+        config.profile.index_name = Some("example".into());
         config.profile.artifact_url = Some(format!("http://{address}/shared"));
         config.secrets.insert(
             "artifacts".into(),
@@ -998,7 +998,9 @@ mod lock_tests {
         );
         let error = update(&config, &paths).await.unwrap_err().to_string();
         server.join().unwrap();
-        assert!(error.contains(&format!("http://{address}/shared/pier/index-metadata.json")));
+        assert!(error.contains(&format!(
+            "http://{address}/shared/example/index-metadata.json"
+        )));
         assert!(error.contains("HTTP 404"));
         assert!(error.contains("artifact_url + index_name"));
         assert!(!error.contains(secret));

@@ -45,7 +45,6 @@ def test_knotgate_grpc_list_tools(grpc_channel: grpc.Channel) -> None:
     tool_names = [tool.name for tool in resp.tools]
     expected_tools = [
         "code_diver_search",
-        "code_diver_grep",
         "code_diver_read",
         "code_diver_symbols",
         "code_diver_tree",
@@ -53,6 +52,7 @@ def test_knotgate_grpc_list_tools(grpc_channel: grpc.Channel) -> None:
     ]
     for expected in expected_tools:
         assert expected in tool_names
+    assert "code_diver_grep" not in tool_names
 
 
 def test_knotgate_grpc_call_tool_info(grpc_channel: grpc.Channel) -> None:
@@ -82,23 +82,21 @@ def test_knotgate_grpc_call_tool_tree(grpc_channel: grpc.Channel) -> None:
     assert "knotgate_servicer.py" in tree_text or "http_server.py" in tree_text
 
 
-def test_knotgate_grpc_call_tool_grep(grpc_channel: grpc.Channel) -> None:
+def test_knotgate_grpc_call_tool_read(grpc_channel: grpc.Channel) -> None:
     stub = mcp_service_pb2_grpc.MCPServiceStub(grpc_channel)
     resp = stub.CallTool(
         mcp_service_pb2.CallToolRequest(
-            tool_name="code_diver_grep",
+            tool_name="code_diver_read",
             arguments={
-                "pattern": "KnotgateMcpServiceServicer",
-                "path": "src/code_diver/transport",
+                "file": "src/code_diver/transport/knotgate_servicer.py",
+                "lines": "5",
             },
         )
     )
     assert resp.response.success
     assert not resp.result.is_error
     assert len(resp.result.content) > 0
-    matches = json.loads(resp.result.content[0].text)
-    assert len(matches) > 0
-    assert any("KnotgateMcpServiceServicer" in m["text"] for m in matches)
+    assert "knotgate_servicer.py" in resp.result.content[0].text
 
 
 def test_knotgate_grpc_get_health(grpc_channel: grpc.Channel) -> None:
@@ -118,7 +116,7 @@ def test_knotgate_grpc_get_capabilities(grpc_channel: grpc.Channel) -> None:
     assert resp.capabilities.service_name == "code-diver"
     features = list(resp.capabilities.supported_features)
     assert "search" in features
-    assert "grep" in features
+    assert "grep" not in features
     assert "read" in features
     assert "symbols" in features
     assert "tree" in features
@@ -150,7 +148,7 @@ def test_http_mcp_tools_list(http_client: TestClient) -> None:
     tools = data["result"]["tools"]
     tool_names = [t["name"] for t in tools]
     assert "code_diver_search" in tool_names
-    assert "code_diver_grep" in tool_names
+    assert "code_diver_grep" not in tool_names
     assert "code_diver_read" in tool_names
     assert "code_diver_symbols" in tool_names
     assert "code_diver_tree" in tool_names

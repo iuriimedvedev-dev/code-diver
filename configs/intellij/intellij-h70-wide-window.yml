@@ -23,7 +23,7 @@
 # Inherited from H-66b: file_summary_compact_budget puts purpose+terms first, drops keyword/path
 # noise from terms, and shortens the embedded file: line to basename + last two segments. Every
 # weight, scanner flag and strategy block below is byte-identical to the champion.
-root: /Users/iurii.medvedev/Work/intellij-community
+root: ../intellij-community
 
 storage:
   provider: qdrant

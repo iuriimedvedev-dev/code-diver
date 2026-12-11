@@ -12,7 +12,7 @@ set -euo pipefail
 VENV="${GENERATOR_VENV:-.venv-vllm-metal-official}"
 MODEL="${GENERATOR_MODEL:-mlx-community/Qwen3.5-4B-OptiQ-4bit}"
 PORT="${GENERATOR_PORT:-8012}"
-LOG="${GENERATOR_LOG:-/private/tmp/mlx-server-${PORT}.log}"
+LOG="${GENERATOR_LOG:-${TMPDIR:-/tmp}/mlx-server-${PORT}.log}"
 
 if lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "port ${PORT} is already in use -- stop the existing server first" >&2

@@ -576,7 +576,7 @@ fn setup_doctor_registered_mcp_search_and_owned_purge() {
         .map(|line| serde_json::from_str::<Value>(line).unwrap())
         .find(|v| v["id"] == 1)
         .unwrap();
-    assert_eq!(response["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(response["result"]["tools"].as_array().unwrap().len(), 5);
     fs::write(
         fixture.temp.path().join("scratch.rs"),
         "fn scratch_health() {}\n",

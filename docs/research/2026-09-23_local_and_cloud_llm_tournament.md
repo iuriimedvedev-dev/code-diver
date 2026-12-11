@@ -12,7 +12,7 @@
 This study benchmarks end-to-end closed-loop question answering and grounded code citation in `code-diver`. We compare:
 1. **Local Apple Silicon LLMs:** MLX 4-bit and llama.cpp Metal backends spanning 2B to 35B parameter scales (MoE, dense, QAT quantized).
 2. **Cloud Models via LiteLLM:** `gemini-3.5-flash-lite` and `gpt-5.6-luna`.
-3. **End-to-End Pipeline Performance:** Comparing `jbcontext 0.9.14` vs. `code-diver Local (Best)` vs. `code-diver Cloud LiteLLM`.
+3. **End-to-End Pipeline Performance:** Comparing Single-Pass Cloud Baseline vs. `code-diver Local (Best)` vs. `code-diver Cloud LiteLLM`.
 
 ---
 
@@ -39,13 +39,13 @@ Every candidate received identical context assembled by `code-diver`'s native se
 
 ---
 
-## 3. Architecture Comparison: `jbcontext` vs `code-diver`
+## 3. Architecture Comparison: Single-Pass Cloud Baseline vs `code-diver`
 
-`jbcontext` functions exclusively as an AST slicing tool to provide raw candidate chunks. In contrast, `code-diver` provides an autonomous closed-loop engine that retrieves, slices, answers, and verifies source lines.
+Standard single-pass cloud retrievers function primarily as chunk extraction services to provide raw candidate chunks. In contrast, `code-diver` provides an autonomous closed-loop engine that retrieves, slices, answers, and verifies source lines.
 
-| Metric | `jbcontext 0.9.14` | `code-diver Local (Best)` (`gemma-4-e2b` / `Qwen3-Coder`) | `code-diver Cloud LiteLLM` (`gemini-3.5-flash-lite`) |
+| Metric | `Cloud Baseline (Bi-Encoder)` | `code-diver Local (Best)` (`gemma-4-e2b` / `Qwen3-Coder`) | `code-diver Cloud LiteLLM` (`gemini-3.5-flash-lite`) |
 | :--- | :---: | :---: | :---: |
-| **Execution Environment** | Local | **100% Local (Apple Silicon Metal)** | Cloud Proxy (LiteLLM) |
+| **Execution Environment** | Cloud API | **100% Local (Apple Silicon Metal)** | Cloud Proxy (LiteLLM) |
 | **Search Hit@1** | 37.9% | **66.9%** (+29.0 pp) | **66.9%** (+29.0 pp) |
 | **Search Hit@10** | 63.7% | **76.8%** (+13.1 pp) | **76.8%** (+13.1 pp) |
 | **MRR@10** | 0.467 | **0.710** (+52%) | **0.710** (+52%) |

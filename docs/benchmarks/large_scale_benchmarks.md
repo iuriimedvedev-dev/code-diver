@@ -57,27 +57,27 @@ Total / Average | 60    | 600     | 93.7%      | 97.0%      | 97.5%      | 0.953
 ### Benchmark Setup
 - **Corpus**: `intellij-community` (135,000 files, ~20,000,000 LOC, Java & Kotlin).
 - **Dataset**: `datasets/intellij_eval_1000.answer_sets.jsonl` (1,065 test cases).
-- **Competitors**:
-  - **`jbcontext` v0.9.14**: JetBrains Context official cloud backend with Grazie neural embeddings and listwise reranker.
+- **Systems Compared**:
+  - **`Cloud Baseline (Bi-Encoder)`**: Cloud backend with standard neural embeddings and listwise reranker.
   - **`code-diver`**: Native Rust search engine (`code_diver_search_bin`) + local Qdrant + local MLX neural embeddings & reranker.
 
 ### Head-to-Head Comparison (1,065 Cases)
 
 ```text
 ===================================================================================================================
-                               INTELLIJ 1,065-CASE BENCHMARK (code-diver vs jbcontext)
+                               INTELLIJ 1,065-CASE BENCHMARK (code-diver vs Cloud Baseline)
 ===================================================================================================================
-Metric                        | jbcontext (0.9.14)         | code-diver (Rust Engine)   | Advantage / Delta
+Metric                        | Cloud Baseline (Bi-Encoder) | code-diver (Rust Engine)   | Advantage / Delta
 ----------------------------- | -------------------------- | -------------------------- | -------------------------
-Hit@1                         | 43.29%                     | **66.85%**                 | **+23.56 pp** (+54.4%) 🏆
-Hit@3                         | 59.72%                     | **74.74%**                 | **+15.02 pp** (+25.2%) 🏆
-Hit@5                         | 64.79%                     | **76.06%**                 | **+11.27 pp** (+17.4%) 🏆
-Hit@10                        | 68.54%                     | **76.81%**                 | **+8.27 pp** (+12.1%) 🏆
-MRR@10                        | 0.5223                     | **0.7102**                 | **+0.1879** (+36.0%) 🏆
-NDCG@10                       | 0.5531                     | **0.7135**                 | **+0.1604** (+29.0%) 🏆
-MAP@10                        | 0.5106                     | **0.6951**                 | **+0.1845** (+36.1%) 🏆
-Mean Latency                  | 1,740.4 ms                 | **669.6 ms**               | **2.60x faster** ⚡
-P95 Latency                   | 3,063.2 ms                 | **777.6 ms**               | **3.94x faster** ⚡
+Hit@1                         | 43.29%                     | **66.85%**                 | **+23.56 pp** (+54.4%)
+Hit@3                         | 59.72%                     | **74.74%**                 | **+15.02 pp** (+25.2%)
+Hit@5                         | 64.79%                     | **76.06%**                 | **+11.27 pp** (+17.4%)
+Hit@10                        | 68.54%                     | **76.81%**                 | **+8.27 pp** (+12.1%)
+MRR@10                        | 0.5223                     | **0.7102**                 | **+0.1879** (+36.0%)
+NDCG@10                       | 0.5531                     | **0.7135**                 | **+0.1604** (+29.0%)
+MAP@10                        | 0.5106                     | **0.6951**                 | **+0.1845** (+36.1%)
+Mean Latency                  | 1,740.4 ms                 | **669.6 ms**               | **2.60x faster**
+P95 Latency                   | 3,063.2 ms                 | **777.6 ms**               | **3.94x faster**
 ===================================================================================================================
 ```
 
@@ -90,5 +90,5 @@ P95 Latency                   | 3,063.2 ms                 | **777.6 ms**       
    - C++ (57.0% Hit@1) is currently the main area for future improvement (adding AST-based macro and header/cpp symbol resolution).
 
 2. **Monolithic Scale (IntelliJ 1,065)**:
-   - Against JetBrains' proprietary code search (`jbcontext`), `code-diver` delivers **+23.56 percentage points higher Hit@1** (66.9% vs 43.3%) on an industrial 20M-line codebase.
-   - Operates entirely locally with a native Rust pipeline that is **2.6x to 3.9x faster** than cloud-based `jbcontext`.
+   - Against standard cloud code search baselines, `code-diver` delivers **+23.56 percentage points higher Hit@1** (66.9% vs 43.3%) on an industrial 20M-line codebase.
+   - Operates entirely locally with a native Rust pipeline that is **2.6x to 3.9x faster** than cloud-based baselines.

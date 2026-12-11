@@ -19,7 +19,7 @@
 #
 # Reference points on datasets/intellij_eval_where_only.jsonl (n=79):
 #   champion h46 (full stack): recall@10 0.5025  hit@10 0.5570  MRR@10 0.2855  ndcg@10 0.3203
-#   jbcontext default:         recall@10 0.685   hit@1 0.215    ndcg@10 0.412
+#   cloud baseline default:    recall@10 0.685   hit@1 0.215    ndcg@10 0.412
 #
 # Reading:
 #   dense-only recall@10 CLOSE TO OR ABOVE 0.50  => the embedder already carries essentially all

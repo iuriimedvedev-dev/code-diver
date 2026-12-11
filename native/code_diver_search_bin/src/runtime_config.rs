@@ -1092,11 +1092,11 @@ mod tests {
     #[test]
     fn m5c_url_errors_never_echo_credentials_or_query_secrets() {
         for raw in [
-            "https://user:private-password@example.invalid/shared/pier",
-            "https://example.invalid/shared/pier?token=private-token",
+            "https://user:private-password@example.invalid/shared/example",
+            "https://example.invalid/shared/example?token=private-token",
         ] {
             let mut config = RuntimeConfig::default();
-            config.profile.index_name = Some("pier".into());
+            config.profile.index_name = Some("example".into());
             config.profile.artifact_url = Some(raw.into());
             let error = config.validate().unwrap_err().to_string();
             assert!(!error.contains("private-"));
@@ -1119,11 +1119,11 @@ mod tests {
     #[test]
     fn m5c_duplicate_index_url_is_actionable() {
         let mut config = RuntimeConfig::default();
-        config.profile.index_name = Some("pier".into());
-        config.profile.artifact_url = Some("https://example.invalid/shared/pier/pier".into());
+        config.profile.index_name = Some("example".into());
+        config.profile.artifact_url = Some("https://example.invalid/shared/example/example".into());
         let error = config.validate().unwrap_err().to_string();
         assert!(error.contains("artifact_url=https://example.invalid/shared"));
-        assert!(error.contains("index_name=pier"));
+        assert!(error.contains("index_name=example"));
         assert!(error.contains("index-metadata.json"));
     }
     #[test]
@@ -1280,7 +1280,7 @@ mod tests {
     async fn profile_url_and_bounded_response() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         for (body, valid) in [
-            ("[profile]\nindex_name='pier'\n".to_string(), true),
+            ("[profile]\nindex_name='example'\n".to_string(), true),
             (
                 "[profile]\nmodel_manifest_path='models.json'\n".to_string(),
                 false,
@@ -1395,7 +1395,7 @@ mod tests {
         let path = temp.path().join("profile.toml");
         fs::write(
             &path,
-            "[profile]\nindex_name='pier'\nqdrant_url='https://example.invalid'\n",
+            "[profile]\nindex_name='example'\nqdrant_url='https://example.invalid'\n",
         )
         .unwrap();
         assert_eq!(
@@ -1404,7 +1404,7 @@ mod tests {
                 .unwrap()
                 .index_name
                 .as_deref(),
-            Some("pier")
+            Some("example")
         );
         fs::write(&path, "[profile]\nmodel_manifest_path='models.json'\n").unwrap();
         assert_eq!(

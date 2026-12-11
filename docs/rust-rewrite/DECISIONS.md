@@ -88,7 +88,7 @@
   superiority or equality to the supplied 62.5/86.2/93.8% reference.
 - Final joined fmt/Clippy/tests/build pass with 554 test executions, as reported
   by implementation/QA; replace provisional 552, not historical dated totals.
-  Live doctor is separately non-green: local/cloud Pier 13 PASS / 2 FAIL (missing
+  Live doctor is separately non-green: local/cloud medium-repo 13 PASS / 2 FAIL (missing
   metadata, long CE HTTP 500); wrong GGUF cloud model 11 PASS / 4 FAIL (including
   stored model mismatch and embedder HTTP 404), both exit 1. GGUF metadata plus MLX is refused
   actionably. Keep these failures visible rather than weakening health checks.
@@ -104,20 +104,20 @@
 ## 2026-10-07 — M4 independent runtime measurement
 
 - Keep live QA read-only: existing Qdrant/services untouched, local release
-  binary only, external reads limited to Pier `tmp/rust-pier`. READY's main
+  binary only, external reads limited to medium-repo `tmp/rust-medium`. READY's main
   checkout model cannot be read; missing-meta warning is verified, not waived.
   Worktree-root inspection and catalog fallback metadata do not establish real
-  Pier source ranges. Final user authorization permits scoped logical commits,
+  medium-repo source ranges. Final user authorization permits scoped logical commits,
   not pushes or committing data/scratch outputs.
 - Use available `.tmp/m2c-intellij.jsonl` (135404 rows) with a local empty graph
-  for memory stress. Pier collection stays explicit; mixed-catalog results are
+  for memory stress. Medium-repo collection stays explicit; mixed-catalog results are
   not a retrieval claim. Retain initial missing-graph failure as harness evidence.
 - Distinguish latest lazy readiness828.508/20.483ms from catalog loading
-  257.454/4077.046ms and first search5180.245/8876.776ms (Pier/IntelliJ).
-  Latest Pier readiness exceeds0.5s; do not extrapolate earlier faster runs.
+  257.454/4077.046ms and first search5180.245/8876.776ms (medium-repo/IntelliJ).
+  Latest medium-repo readiness exceeds0.5s; do not extrapolate earlier faster runs.
   Sampled postsearch RSS139575296/1753481216 bytes versus pre-interning
   218497024/3014705152: approximately36.1%/41.8% lower, not high-water or a
-  50% claim. Pier <1GB requirement met; IntelliJ >1GB remains a limitation.
+  50% claim. Medium-repo <1GB requirement met; IntelliJ >1GB remains a limitation.
 - Keep exact catalog-wide Arc token interning, lazy BM25 and removed unused
   maps; preserve JSON, case, sequence, duplicates and numeric ranking goldens.
   Candidate-content cloning remains; loading is slower than the baseline.
@@ -153,7 +153,7 @@
   Latest `final-tls/auth-tls.json` supersedes its former failing contents;
   `join-tls-transcript.log` records the repeat, earlier transcript retains history.
 - Scratch `zz_m3_4532ebf57edf` cleanup verified HTTP404; existing collections
-  untouched. Keep prior Pier dry-run counts, not authorization to apply/prune.
+  untouched. Keep prior medium-repo dry-run counts, not authorization to apply/prune.
 - Only exact tokenizer parity and independent Python fixture remain evidence
   gaps; no 80-query gate. No Rust edits or commits by QA.
 
@@ -184,13 +184,13 @@
   not edit Rust. Reproducer/evidence under `.tmp/m3-qa/final-tls*`.
 - Live default-dimensions incremental flow and profile fail-fast guards verified;
   both fresh owned collections cleaned and HTTP404 verified. Retain earlier
-  Pier dry-run counts without rerunning unaffected catalog diff; never infer
-  authorization to apply/prune Pier. No commits authorized to QA.
+  medium-repo dry-run counts without rerunning unaffected catalog diff; never infer
+  authorization to apply/prune medium-repo. No commits authorized to QA.
 
 ## 2026-10-07 — M1
 
 - SPEC wins over Python for explicitly included hidden directories and bare
-  `X/**` directory includes at any depth. Pier's `.github/**` produces 82 extra
+  `X/**` directory includes at any depth. Medium-repo's `.github/**` produces 82 extra
   items; keep strict comparison failure visible rather than silently filtering.
 - Generic parity lane follows the actual Python router registry, including
   `.pyi`, `.mts`, `.cts`, `.c++` and `.h++`. Scala currently falls through to
@@ -243,11 +243,11 @@
   explicit includes bypass the suffix filter. Do not expand scanner defaults
   merely because the router supports those suffixes. Preserve SPEC hidden-file
   traversal and its documented whole-catalog extras.
-- Pier must use the exact documented config and full-content tokenization, not
-  blanket includes or the Knotgate 1000-character override. Both M2a lanes have
+- Medium-repo must use the exact documented config and full-content tokenization, not
+  blanket includes or the secondary-repo 1000-character override. Both M2a lanes have
   100% ID/content/token/embed500 equality; no unmatched M2a categories remain.
   Remaining shared mismatches are solely the unported Python AST lane.
-- Missing Knotgate reference/config blocks comparison. A default scan and mtime
+- Missing secondary-repo reference/config blocks comparison. A default scan and mtime
   filtering are supplemental evidence only, never substitute parity. Interpret
   the requested 2026-10-04 cutoff as end of the local day; timestamps cannot prove
   snapshot identity. The earlier 2024 date in planning was incorrect.
@@ -272,7 +272,7 @@
   Decorator rendering is not full `ast.unparse`: grouping, precedence, complex
   literals/escapes, f-strings, adjacent literals, comprehensions and tuple
   trailing commas can differ. Exact XID validation and Unicode identifier
-  normalization are not implemented. Observed Pier equality is not a full AST
+  normalization are not implemented. Observed medium-repo equality is not a full AST
   guarantee; retain these limitations as explicit remaining verification.
 - Rust intentionally mirrors the reference's ordered, line-prefix regexes:
   restricted visibility, fixed modifier order, shallow impl generics/paths and
@@ -287,7 +287,7 @@
   failure. Keep SPEC traversal and expose the difference; do not filter for a
   passing score. The M2a Python mismatches are historical and resolved on the
   M2b shared records, not evidence of remaining shared differences.
-- Empty Pier/IntelliJ Rust references cannot demonstrate real Rust parity.
+- Empty medium-repo/IntelliJ Rust references cannot demonstrate real Rust parity.
   Manual goldens (21 Rust symbols) and 8 tests per language plus integrations
   validate contracts only; none were generated by executing Python.
 - Reference source revision/freshness remains unknown. Nonempty pinned Rust
@@ -375,8 +375,8 @@
   Python recordings. No independent Python request oracle was located.
 - Joined QA: 30 files/six languages; initial60/0/0, unchanged0/0/0,
   edit/delete0/2/2, prune0/0/2, 58 points/five reranked results. Four owned scratch
-  collections cleaned to404. Pier read-only:16532 items,49006 existing,
-  added82/changed8225/deleted32556/unchanged8225; no approval to mutate Pier.
+  collections cleaned to404. Medium-repo read-only:16532 items,49006 existing,
+  added82/changed8225/deleted32556/unchanged8225; no approval to mutate medium-repo.
 - Shared search/MCP now uses the same config/env service precedence and isolated
   auth/TLS clients. Query prefix is applied before the estimated cap, and model
   plus prepared query participates in cache invalidation; CE/ranking stay unchanged.

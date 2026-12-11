@@ -57,7 +57,7 @@ The earlier ~25-29s "retrieval" estimate was likely mixing retrieval + CE rerank
 
 ## Commands
 ```
-cd /Users/iurii.medvedev/Work/code-diver
+cd <repo-root>
 PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python scripts/research_combined_e2e_benchmark.py
 ```
 

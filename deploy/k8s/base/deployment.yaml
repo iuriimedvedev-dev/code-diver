@@ -60,7 +60,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: prepare-data
-          image: code-diver:0.6.5
+          image: code-diver:1.0.0
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
@@ -84,7 +84,7 @@ spec:
               mountPath: /data
       containers:
         - name: code-diver
-          image: code-diver:0.6.5
+          image: code-diver:1.0.0
           imagePullPolicy: IfNotPresent
           # Override the image ENTRYPOINT (tini + entrypoint.sh, which would
           # re-inject `--config`). The console script is installed system-wide

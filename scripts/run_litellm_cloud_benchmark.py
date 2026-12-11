@@ -19,8 +19,8 @@ import numpy as np
 
 CONTEXTS_PATH = Path("artifacts/research/precomputed_agent_contexts_100.json")
 REPORT_PATH = Path("artifacts/research/litellm_cloud_benchmark_report.json")
-REPO_ROOT = Path("/Users/iurii.medvedev/Work/intellij-community")
-ENDPOINT = "https://litellm.labs.jb.gg/v1/chat/completions"
+REPO_ROOT = Path(os.environ.get("INTELLIJ_REPO_ROOT", "../intellij-community"))
+ENDPOINT = os.environ.get("LITELLM_BASE_URL", "http://localhost:4000/v1").rstrip("/") + "/chat/completions"
 API_KEY = os.environ.get("LITE_LLM_KEY", "")
 
 MODELS = [

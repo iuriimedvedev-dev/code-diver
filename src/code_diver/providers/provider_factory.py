@@ -75,7 +75,6 @@ def create_embedding_provider(
         EmbeddingProviderId.OPENAI_COMPATIBLE,
         EmbeddingProviderId.LOCAL,
         EmbeddingProviderId.LITELLM,
-        EmbeddingProviderId.JBCENTRAL,
     ):
         resolved = ProviderResolver.resolve_embedding(
             provider_id.value,

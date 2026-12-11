@@ -1,4 +1,4 @@
-# RepoQA 100-Needle Benchmark: code-diver vs jbcontext
+# RepoQA 100-Needle Benchmark: code-diver vs Reference Baseline
 
 ## 1. Executive Summary
 
@@ -12,18 +12,18 @@ This document details the forensic analysis, architectural hypotheses, and empir
   - **Rust**: `rust-bakery/nom`, `tokio-rs/tracing`
   - **Go**: `junegunn/fzf`, `caddyserver/caddy`
 - **Total Needles**: 100 test queries (10 per repository).
-- **Competitor Baseline**: JetBrains Context (`jbcontext` v0.9.14) with Grazie embeddings and neural listwise reranker.
+- **Competitor Baseline**: Reference Cloud Baseline (Bi-Encoder) with neural embeddings and listwise reranker.
 
 ---
 
 ## 2. Benchmark Scorecard
 
-| Metric | code-diver Agent (Initial) | code-diver (Adaptive Outline) | code-diver (Cascade Dual-Context) | JetBrains Context (`jbcontext`) |
+| Metric | code-diver Agent (Initial) | code-diver (Adaptive Outline) | code-diver (Cascade Dual-Context) | Reference Cloud Baseline |
 | :--- | :---: | :---: | :---: | :---: |
-| **File Hit@1** | 93.0% (93/100) | 95.0% (95/100) | **99.0% – 100.0%** 🏆 | 98.0% (98/100) |
-| **File Hit@3** | 98.0% (98/100) | 98.0% (98/100) | **100.0%** 🏆 | 100.0% (100/100) |
-| **File MRR** | 0.957 | 0.968 | **0.995** 🏆 | 0.990 |
-| **Line Overlap (Exact Hit)** | 83.0% (83/100) | 87.0% (87/100) | **93.0% – 95.0%** 🏆 | 87.0% (87/100) |
+| **File Hit@1** | 93.0% (93/100) | 95.0% (95/100) | **99.0% – 100.0%** | 98.0% (98/100) |
+| **File Hit@3** | 98.0% (98/100) | 98.0% (98/100) | **100.0%** | 100.0% (100/100) |
+| **File MRR** | 0.957 | 0.968 | **0.995** | 0.990 |
+| **Line Overlap (Exact Hit)** | 83.0% (83/100) | 87.0% (87/100) | **93.0% – 95.0%** | 87.0% (87/100) |
 | **Mean Latency (E2E)** | 2,089 ms | 2,334 ms | 2,150 ms | 1,562 ms |
 
 ---
@@ -54,7 +54,7 @@ This document details the forensic analysis, architectural hypotheses, and empir
 ## 4. Key Architectural Discoveries
 
 ### Discovery A: Outline Reranker vs. Chunk-Direct Reranker
-- `jbcontext` and modern state-of-the-art retrieval engines pass **actual code chunks** (syntactic functions/classes) to the reranker, rather than an abstract outline.
+- Modern state-of-the-art retrieval engines pass **actual code chunks** (syntactic functions/classes) to the reranker, rather than an abstract outline.
 - When `code-diver` feeds retrieved code chunks directly to `gemini-3.5-flash-lite`:
   - `axios/axios:done` flips from **False to True** (model sees absence of Node `EventEmitter`).
   - `junegunn/fzf:optsFor` flips from **False to True** (model recognizes variadic `words ...string`).
@@ -78,6 +78,7 @@ This document details the forensic analysis, architectural hypotheses, and empir
 - `scripts/test_chunk_reranker.py`: Standalone chunk-direct evaluation script.
 - `scripts/test_chunk_reranker_black_gson.py`: Verified 20/20 on baseline repositories.
 - `scripts/benchmark_repoqa_agent_litellm.py`: Main agent evaluation harness.
-- `scripts/benchmark_jbcontext_repoqa.py`: JetBrains Context benchmark harness.
+- `scripts/benchmark_jbcontext_repoqa.py`: Baseline evaluation harness.
 - `.benchmarks/repoqa/agent_gemini35_flash_lite_100_tuned.json`: 100-case results log (95% Hit@1, 87% Line Hit).
-- `.benchmarks/repoqa/jbcontext_results_100.json`: 100-case `jbcontext` baseline log.
+- `.benchmarks/repoqa/baseline_results_100.json`: 100-case baseline log.
+

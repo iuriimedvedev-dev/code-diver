@@ -101,7 +101,7 @@ pub(crate) fn initialize_result(params: &Value) -> Result<Value, (i64, &'static 
         PROTOCOLS[0]
     };
     Ok(
-        json!({"protocolVersion":version,"capabilities":{"tools":{},"resources":{},"prompts":{}},"serverInfo":{"name":"code-diver","version":env!("CARGO_PKG_VERSION")}}),
+        json!({"protocolVersion":version,"capabilities":{"tools":{},"resources":{},"prompts":{}},"serverInfo":{"name":"code-diver","version":env!("CARGO_PKG_VERSION")},"instructions":"Start with code_diver_search for semantic/hybrid repository discovery (optionally scoped with path_prefix). Inspect matched files with code_diver_read using the returned path and start_line. Scope code_diver_symbols to specific files or directories. Use code_diver_tree for directory layout and code_diver_info for index diagnostics. For exact literal or regex text search, use the host's native grep/ripgrep tool."}),
     )
 }
 
@@ -118,14 +118,54 @@ fn text_result(text: String, is_error: bool) -> Value {
 }
 
 pub(crate) fn tools(max_limit: usize) -> Value {
-    let tool = |name: &str, description: &str, properties: Value, required: Value| json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":properties,"required":required,"additionalProperties":false}});
+    let tool = |name: &str, description: &str, properties: Value, required: Value| json!({"name":name,"description":description,"annotations":{"readOnlyHint":true,"destructiveHint":false,"idempotentHint":true,"openWorldHint":false},"inputSchema":{"type":"object","properties":properties,"required":required,"additionalProperties":false}});
     json!({"tools":[
-        tool("code_diver_search", "Search repository code and return matching files with path, relevance score, preview of matched content, and line range. Use read to open a file.", json!({"query":{"type":"string","minLength":1},"limit":{"type":"integer","minimum":1,"maximum":max_limit,"default":10},"preview_chars":{"type":"integer","minimum":0,"default":400},"path_prefix":{"type":"string","minLength":1}}), json!(["query"])),
-        tool("code_diver_read", "Read sandboxed numbered lines", json!({"file":{"type":"string"},"start_line":{"type":"integer","minimum":1,"default":1},"lines":{"type":"integer","minimum":1,"maximum":400,"default":100}}), json!(["file"])),
-        tool("code_diver_grep", "Gitignore-aware text search", json!({"pattern":{"type":"string"},"path":{"type":"string"},"limit":{"type":"integer","minimum":1,"default":50},"regex":{"type":"boolean","default":false}}), json!(["pattern"])),
-        tool("code_diver_symbols", "List source symbols", json!({"path":{"type":"string"},"limit":{"type":"integer","minimum":1,"default":100}}), json!([])),
-        tool("code_diver_tree", "Gitignore-aware directory tree", json!({"path":{"type":"string"},"depth":{"type":"integer","minimum":1,"default":3},"limit":{"type":"integer","minimum":1,"default":100}}), json!([])),
-        tool("code_diver_info", "Configured collection and artifacts", json!({}), json!([]))
+        tool(
+            "code_diver_search",
+            "Semantic and lexical hybrid search over the repository index. Returns ranked files with path, score, preview and inclusive line range. Use code_diver_read with the returned path and start_line to inspect full source lines.",
+            json!({
+                "query":{"type":"string","minLength":1,"description":"Natural-language or code query; ranked by the hybrid semantic and lexical pipeline."},
+                "limit":{"type":"integer","minimum":1,"maximum":max_limit,"default":10,"description":"Maximum number of results to return; cannot exceed the configured candidate window."},
+                "preview_chars":{"type":"integer","minimum":0,"maximum":crate::types::MAX_PREVIEW_CHARS,"default":400,"description":"Length in characters of each result preview (0 disables previews)."},
+                "path_prefix":{"type":"string","minLength":1,"description":"Repository-relative path prefix that restricts ranking to a subtree; omit to search everywhere."}
+            }),
+            json!(["query"])
+        ),
+        tool(
+            "code_diver_read",
+            "Read numbered lines from one repository file inside the sandbox. Use the path and start_line returned by code_diver_search to inspect full source lines.",
+            json!({
+                "file":{"type":"string","minLength":1,"description":"Repository-relative path of the file to read."},
+                "start_line":{"type":"integer","minimum":1,"default":1,"description":"First 1-based line to return."},
+                "lines":{"type":"integer","minimum":1,"maximum":crate::inspection::MAX_READ_LINES,"default":100,"description":"How many lines to return, capped by the server read limit."}
+            }),
+            json!(["file"])
+        ),
+        tool(
+            "code_diver_symbols",
+            "List source symbols (functions, classes, methods) with file path, signature and line range. Scope the scan to a specific file or directory with path.",
+            json!({
+                "path":{"type":"string","minLength":1,"description":"Repository-relative file or directory to scan; omit (or .) to scan the whole repository."},
+                "limit":{"type":"integer","minimum":1,"maximum":crate::inspection::MAX_RESULTS,"default":100,"description":"Maximum number of symbols to return."}
+            }),
+            json!([])
+        ),
+        tool(
+            "code_diver_tree",
+            "Print a gitignore-aware directory tree of the repository, bounded by depth and entry count. Useful for understanding project layout before searching.",
+            json!({
+                "path":{"type":"string","minLength":1,"description":"Repository-relative directory to start from; omit (or .) for the repository root."},
+                "depth":{"type":"integer","minimum":1,"maximum":crate::inspection::MAX_TREE_DEPTH,"default":3,"description":"How many directory levels below path to display."},
+                "limit":{"type":"integer","minimum":1,"maximum":crate::inspection::MAX_RESULTS,"default":100,"description":"Maximum number of tree entries to print before truncating."}
+            }),
+            json!([])
+        ),
+        tool(
+            "code_diver_info",
+            "Report the configured Qdrant collection, catalog/graph/model artifact paths and sizes, and index diagnostics. Takes no arguments.",
+            json!({}),
+            json!([])
+        ),
     ]})
 }
 
@@ -184,10 +224,20 @@ impl Server {
                 .ok_or("query must be a nonempty string")?;
             let limit = integer(&args, "limit", 10, false)?;
             let preview = integer(&args, "preview_chars", 400, true)?;
-            let path_prefix = args
-                .get("path_prefix")
-                .and_then(|v| v.as_str())
-                .map(|s| s.to_string());
+            let preview = preview.min(crate::types::MAX_PREVIEW_CHARS);
+            let path_prefix = match args.get("path_prefix") {
+                None => None,
+                Some(value) => {
+                    let text = value
+                        .as_str()
+                        .ok_or("path_prefix must be a nonempty string")?;
+                    let trimmed = text.trim().trim_end_matches('/');
+                    if trimmed.is_empty() {
+                        return Err("path_prefix must be a nonempty string".into());
+                    }
+                    Some(trimmed.to_string())
+                }
+            };
             if args.as_object().is_some_and(|m| {
                 m.keys().any(|k| {
                     !matches!(
@@ -252,7 +302,7 @@ impl Server {
         let root = self.config.root_dir.clone();
         let name = name.to_owned();
         tokio::task::spawn_blocking(move || {
-            crate::inspection::call(&root, &name, &args).map_err(|e| e.to_string())
+            crate::inspection::call_mcp(&root, &name, &args).map_err(|e| e.to_string())
         })
         .await
         .map_err(|_| "Inspection worker failed".to_string())?
@@ -518,9 +568,16 @@ where
                 -32600,
                 "Complete initialize and notifications/initialized first",
             )),
-            "tools/list" => Ok(tools(crate::configured_candidate_limit(
-                &server.config.args,
-            )?)),
+            "tools/list" => {
+                let limit = match server.context.peek() {
+                    Some(ctx) => Ok(ctx.config.candidate_limit),
+                    None => crate::configured_candidate_limit(&server.config.args),
+                };
+                match limit {
+                    Ok(limit) => Ok(tools(limit)),
+                    Err(_) => Err((-32603, "Failed to resolve search configuration")),
+                }
+            }
             "resources/list" => Ok(json!({"resources":[]})),
             "resources/templates/list" => Ok(json!({"resourceTemplates":[]})),
             "prompts/list" => Ok(json!({"prompts":[]})),

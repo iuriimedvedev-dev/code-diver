@@ -17,7 +17,7 @@ Qdrant no-start guard remains intact; external mode is not a general safety bypa
 
 ## QA commands
 
-Run from `/Users/iurii.medvedev/Work/code-diver`, after independently preparing and
+Run from `<repo-root>`, after independently preparing and
 checking services. These commands do not install dependencies or launch services;
 the evaluator launches only its existing persistent native search subprocess.
 Runtime preparation evidence remains in `2026-09-09_mlx-search-recovery.md`.

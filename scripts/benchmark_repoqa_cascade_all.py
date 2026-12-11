@@ -56,7 +56,7 @@ from scripts.benchmark_repoqa_agent_litellm import EVAL_REPOS_100
 DEFAULT_DATASET = PROJECT_ROOT / "artifacts" / "repoqa" / "repoqa.json.gz"
 DEFAULT_BENCHMARKS_DIR = PROJECT_ROOT / ".benchmarks" / "repoqa"
 DEFAULT_OUTPUT = PROJECT_ROOT / ".benchmarks" / "repoqa" / "agent_gemini35_cascade_600.json"
-DEFAULT_ENDPOINT = "https://litellm.labs.jb.gg/v1/chat/completions"
+DEFAULT_ENDPOINT = os.environ.get("LITELLM_BASE_URL", "http://localhost:4000/v1").rstrip("/") + "/chat/completions"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_LIMIT = 120
 DEFAULT_TOP_CHUNKS_K = 10
@@ -819,7 +819,7 @@ def print_comparison_tables(report: dict[str, Any]) -> None:
     )
     print(
         fmt.format(
-            "JetBrains Context (jbcontext 100 n)",
+            "Cloud Baseline (100 n)",
             "100",
             "98.0%",
             "100.0%",

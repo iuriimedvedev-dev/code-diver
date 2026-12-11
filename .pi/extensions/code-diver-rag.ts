@@ -569,7 +569,7 @@ function registerLiteLLMProvider(pi: ExtensionAPI) {
     process.env.LITELLM_BASE_URL ||
     process.env.LITELLM_URL ||
     process.env.LITELLM_API_URL ||
-    "https://litellm.labs.jb.gg/v1";
+    "http://localhost:4000/v1";
   baseUrl = baseUrl.replace(/\/+$/, "");
   if (!baseUrl.endsWith("/v1")) {
     baseUrl = `${baseUrl}/v1`;

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   qdrant:
     image: qdrant/qdrant:v1.13.4
@@ -23,7 +21,7 @@ services:
       - CODE_DIVER_EMBEDDING_PROVIDER=openai_compatible
       - CODE_DIVER_EMBEDDING_URL=http://host.docker.internal:8000/v1
     volumes:
-      - ./code-diver.yml:/app/code-diver.yml:ro
+      - ../../code-diver.yml:/app/code-diver.yml:ro
       - ../..:/app/repo:ro
     depends_on:
       - qdrant

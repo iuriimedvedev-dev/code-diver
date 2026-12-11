@@ -198,10 +198,10 @@ not an unconditional prefix change for existing indexes.
 
 ### Real-service evidence and limits
 
-- Local/cloud `code_diver_pier`: **13 PASS / 2 FAIL, exit 1**. Missing metadata
+- Local/cloud `code_diver_medium`: **13 PASS / 2 FAIL, exit 1**. Missing metadata
   and long-pair CE HTTP 500 remain failures; short rerank, embedder, Qdrant 1024
   dimensions and stored-model checks passed. No local metadata was fabricated.
-- Cloud Pier with the wrong GGUF model: **11 PASS / 4 FAIL, exit 1**, including
+- Cloud medium-repo with the wrong GGUF model: **11 PASS / 4 FAIL, exit 1**, including
   stored-model mismatch and embedder HTTP 404. GGUF metadata with an MLX model
   was rejected with an actionable model-mismatch error. These are
   non-green real-service checks, not evidence that the automated suite failed.
@@ -228,8 +228,8 @@ evidence includes the joined token-interning and exposed-ordering-score fixes.
 Actual Node stdio runs:
 `node scripts/m4-validation.mjs`; evidence remains ignored in `.tmp/m4-qa/`.
 
-Latest Pier run (16,450 items, 49,619,641 catalog bytes; collection
-`code_diver_pier`, live info reports 49,006 points):
+Latest medium-repo run (16,450 items, 49,619,641 catalog bytes; collection
+`code_diver_medium`, live info reports 49,006 points):
 
 | Call | Latency ms | JSON-RPC output bytes, including newline |
 |---|---:|---:|
@@ -255,14 +255,14 @@ Latest Pier run (16,450 items, 49,619,641 catalog bytes; collection
 
 Absolute/traversal paths, empty query, malformed regex, negative lines and
 limit=35 all returned MCP `isError:true`, not protocol errors (0.079–0.184ms,
-121–194 bytes). Full per-call measurements and responses are in `pier.json`.
+121–194 bytes). Full per-call measurements and responses are in `medium.json`.
 Version is 0.4.5; valid calls passed. Search has real non-null CE scores and an
 explicit missing-meta warning; long query additionally warns embedding truncated
 to 480 characters. No service restart, Qdrant mutation or Python run.
 
 | Catalog | Lazy MCP ready ms | Catalog load ms | Idle RSS bytes | Load-complete RSS bytes | Sampled loading/first-search peak bytes | Postsearch sampled peak bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| Pier 16,450 | 828.508 | 257.454 | 17,809,408 | 117,751,808 | 137,871,360 | 139,575,296 |
+| Medium-repo 16,450 | 828.508 | 257.454 | 17,809,408 | 117,751,808 | 137,871,360 | 139,575,296 |
 | IntelliJ 135,404 | 20.483 | 4077.046 | 9,551,872 | 1,611,481,088 | 1,753,448,448 | 1,753,481,216 |
 
 RSS uses `/bin/ps -o rss= -p <owned child>` every 100ms (KiB converted to
@@ -270,14 +270,14 @@ bytes), not an OS high-water mark; load duration is parent-observed stderr
 Loading/Loaded timestamps. Load-complete sampling can overlap subsequent work.
 IntelliJ initialize/tools-list/ping took 19.531/0.122/0.060ms and 176/1707/37
 bytes. First stress search took 8876.702ms/1763 bytes; simultaneous read
-1.403ms/396 bytes. Parent-observed first search: Pier5180.245ms,
-IntelliJ8876.776ms. Latest Pier readiness exceeds 0.5s; previous faster runs
+1.403ms/396 bytes. Parent-observed first search: medium-repo 5180.245ms,
+IntelliJ8876.776ms. Latest medium-repo readiness exceeds 0.5s; previous faster runs
 do not establish a consistent readiness guarantee.
 Legacy BM25 duplication removal/lazy build and exact catalog-wide shared token
 interning are implemented; serialization, case, multiplicity and scores are
 preserved. Candidate-content cloning remains. Against pre-interning postsearch
 baselines218497024/3014705152 bytes, reductions are approximately36.1%/41.8%.
-**No 50% reduction claim. Pier meets <1GB; IntelliJ remains >1GB.** Catalog load
+**No 50% reduction claim. Medium-repo meets <1GB; IntelliJ remains >1GB.** Catalog load
 increased from131.660/1972.884ms; memory improvements trade allocation/hash work
 for shared storage. These sampled comparisons are not universal guarantees.
 
@@ -293,12 +293,12 @@ for shared storage. These sampled comparisons are not universal guarantees.
   indentation/decorators, not CPython AST; complex multiline signatures,
   strings and continuation constructs remain exact-range parity limitations.
 - READY's model and binary point into the forbidden main checkout. Used this
-  worktree binary, no model, worktree inspection/base root; Pier source was not
+  worktree binary, no model, worktree inspection/base root; medium-repo source was not
   read outside its authorized artifact directory. Source line ranges/previews
-  therefore use catalog fallback, not real Pier source validation.
+  therefore use catalog fallback, not real medium-repo source validation.
 - IntelliJ artifact `.tmp/m2c-intellij.jsonl` is accessible and has 135,404 lines.
-  Used a local empty graph and required Pier collection for memory stress only:
-  returned Pier vector paths are NOT IntelliJ retrieval/parity evidence. Initial
+  Used a local empty graph and required medium-repo collection for memory stress only:
+  returned medium-repo vector paths are NOT IntelliJ retrieval/parity evidence. Initial
   stress attempt failed without an explicit graph; supplied local empty graph.
 - No 80-query Hit@k or live meta-ranking parity claimed; retained golden tests
   cover synthetic ordering, not full live retrieval parity. Binary/UTF-8/symlink,
@@ -329,7 +329,7 @@ commits only, with no push or committed scratch/data outputs.
   changed model/prefix rejection, edit/delete retained60 and prune58. Owned
   `zz_m3_4532ebf57edf` deleted and verified HTTP404. Existing collections untouched;
   no restarts, Python execution, Rust edits or commits by QA.
-- Prior Pier dry-run evidence retained; transport correction cannot alter its
+- Prior medium-repo dry-run evidence retained; transport correction cannot alter its
   scanner/content diff. Remaining M3 evidence gaps: exact tokenizer parity and
   an independently recorded Python request fixture only. 80-query evaluation
   is not a user requirement. Historical unresolved states below are superseded.
@@ -376,7 +376,7 @@ commits only, with no push or committed scratch/data outputs.
 - Both owned collections `zz_m3_6419c0f66fb3` and `zz_m3_569bc3de3616` deleted
   and verified HTTP404. Existing collections untouched; no service restarts,
   Python execution, Rust edits or commits by QA.
-- Prior Pier dry-run evidence retained, not rerun: 16,532 items, 2,669 dedicated
+- Prior medium-repo dry-run evidence retained, not rerun: 16,532 items, 2,669 dedicated
   files; added82/changed8225/deleted32556/unchanged8225 against49006 points.
   Request-dimensions/profile/search changes do not change scanner/content diff.
   Independent Python wire oracle and exact tokenizer remain open. The user did
@@ -412,25 +412,25 @@ and noncompact-summary regressions were first reproduced failing, then fixed.
 Formatting and mechanical lint cleanups in the existing crate are necessary for
 the required crate-wide checks; no ranking logic was intentionally changed.
 
-### Measured Pier parity
+### Measured medium-repo parity
 
-Read-only root: `/Users/iurii.medvedev/Work/sre-support-pier`; current HEAD
+Read-only root: `<medium-repo>`; current HEAD
 `b88c2267f7ea2289813ad1695ffa858ec1867707`. Reference:
-`tmp/rust-pier/rust_catalog.jsonl`, 16450 items. Its generation revision is not
+`tmp/rust-medium/rust_catalog.jsonl`, 16450 items. Its generation revision is not
 known; the current working tree was scanned without changing it.
 
 From this worktree root:
 
 ```sh
 BIN=native/code_diver_search_bin/target/debug/code-diver
-PIER=/Users/iurii.medvedev/Work/sre-support-pier
+MEDIUM_REPO=<medium-repo>
 mkdir -p .tmp/m1
-"$BIN" index --catalog-only --root "$PIER" --out .tmp/m1/pier.jsonl \
-  --config "$PIER/.code-diver/code-diver-pier.yml"
-"$BIN" catalog-compare --reference "$PIER/tmp/rust-pier/rust_catalog.jsonl" \
-  --built .tmp/m1/pier.jsonl --path-prefix kb/ --lane generic
-"$BIN" catalog-compare --reference "$PIER/tmp/rust-pier/rust_catalog.jsonl" \
-  --built .tmp/m1/pier.jsonl --lane generic
+"$BIN" index --catalog-only --root "$MEDIUM_REPO" --out .tmp/m1/medium.jsonl \
+  --config "$MEDIUM_REPO/.code-diver/code-diver-medium.yml"
+"$BIN" catalog-compare --reference "$MEDIUM_REPO/tmp/rust-medium/rust_catalog.jsonl" \
+  --built .tmp/m1/medium.jsonl --path-prefix kb/ --lane generic
+"$BIN" catalog-compare --reference "$MEDIUM_REPO/tmp/rust-medium/rust_catalog.jsonl" \
+  --built .tmp/m1/medium.jsonl --lane generic
 ```
 
 | Measurement | Reference | Built | Shared IDs | Equal content | Equal tokens |
@@ -456,12 +456,12 @@ Python enumeration replay (supplemental investigation only, **not acceptance**;
 deliberately does not request hidden inclusion):
 
 ```sh
-"$BIN" index --catalog-only --root "$PIER" \
-  --out .tmp/m1/pier-python-enumeration.jsonl \
-  --config "$PIER/.code-diver/code-diver-pier.yml" \
+"$BIN" index --catalog-only --root "$MEDIUM_REPO" \
+  --out .tmp/m1/medium-python-enumeration.jsonl \
+  --config "$MEDIUM_REPO/.code-diver/code-diver-medium.yml" \
   --include 'repos/**' --include 'kb/**'
-"$BIN" catalog-compare --reference "$PIER/tmp/rust-pier/rust_catalog.jsonl" \
-  --built .tmp/m1/pier-python-enumeration.jsonl --lane generic
+"$BIN" catalog-compare --reference "$MEDIUM_REPO/tmp/rust-medium/rust_catalog.jsonl" \
+  --built .tmp/m1/medium-python-enumeration.jsonl --lane generic
 ```
 
 Replay previously produced exactly 16450 items; reference dedicated files: 2667
@@ -484,7 +484,7 @@ remain uncommitted under `.tmp/m1/` only. No Python, services or network were us
 - Synthetic goldens are manually transcribed from the read-only Python templates,
   **not Python-generated frozen catalogs** (Python generation was prohibited).
   They live in `native/code_diver_search_bin/tests/fixtures/` (2890 bytes including
-  provenance README, below 200KB). Existing Pier reference is the independent
+  provenance README, below 200KB). Existing medium-repo reference is the independent
   oracle; synthetic fixture independence remains limited.
 - M1 does not implement global config/env precedence, config-root path expansion,
   graph generation or embeddings/upserts; these remain later milestones.
@@ -500,7 +500,7 @@ parent must join this corrective worker before any final independent re-review.
 Implemented dedicated Go and TS/JS shallow extractors, generic fallback when a
 dedicated result is empty, all eight TS/JS routing suffixes, and `catalog-compare`
 lanes `go` and `ts-js`. Synthetic goldens and routing/comparison tests are included.
-M2a implementation and Pier QA are complete; Knotgate acceptance is blocked.
+M2a implementation and medium-repo QA are complete; secondary-repo acceptance is blocked.
 
 Actual offline validation passed: `cargo fmt`, then
 `cargo clippy --offline --all-targets -- -D warnings` and `cargo test --offline`.
@@ -510,21 +510,21 @@ binary + 4 integration tests = 130 distinct tests / 256 executions**, no failure
 or ignored tests. Duplicate-ID stderr is expected from a negative integration
 test. All retained fixtures total **7735 bytes**, below 200 KB.
 
-### Measured M2a Pier parity
+### Measured M2a medium-repo parity
 
-Same read-only Pier root, HEAD and reference as M1 above; the reference generation
+Same read-only medium-repo root, HEAD and reference as M1 above; the reference generation
 revision remains unknown. Exact STATUS scanner config, not blanket includes:
 
 ```sh
 BIN=native/code_diver_search_bin/target/debug/code-diver
-PIER=/Users/iurii.medvedev/Work/sre-support-pier
+MEDIUM_REPO=<medium-repo>
 mkdir -p .tmp/m2a
-"$BIN" index --catalog-only --root "$PIER" --out .tmp/m2a/pier.jsonl \
-  --config "$PIER/.code-diver/code-diver-pier.yml"
-"$BIN" catalog-compare --reference "$PIER/tmp/rust-pier/rust_catalog.jsonl" \
-  --built .tmp/m2a/pier.jsonl --lane go
-"$BIN" catalog-compare --reference "$PIER/tmp/rust-pier/rust_catalog.jsonl" \
-  --built .tmp/m2a/pier.jsonl --lane ts-js
+"$BIN" index --catalog-only --root "$MEDIUM_REPO" --out .tmp/m2a/medium.jsonl \
+  --config "$MEDIUM_REPO/.code-diver/code-diver-medium.yml"
+"$BIN" catalog-compare --reference "$MEDIUM_REPO/tmp/rust-medium/rust_catalog.jsonl" \
+  --built .tmp/m2a/medium.jsonl --lane go
+"$BIN" catalog-compare --reference "$MEDIUM_REPO/tmp/rust-medium/rust_catalog.jsonl" \
+  --built .tmp/m2a/medium.jsonl --lane ts-js
 ```
 
 | Lane | Reference/built files | Reference/built items | IDs | Content | Tokens | Embed first500 |
@@ -538,9 +538,9 @@ TS491 count. Both CLI comparisons exit 0. No unmatched M2a categories exist.
 Read-only JSON analysis checked every shared field; see PARITY.md for the
 whole-catalog differences and the independent first500 definition.
 
-### Knotgate blocker (not parity)
+### Secondary-repo blocker (not parity)
 
-`/Users/iurii.medvedev/Work/knotgate/.code-diver` and its requested
+`<secondary-repo>/.code-diver` and its requested
 `rust_catalog.jsonl` do not exist (`stat` evidence). No matching scanner config
 was found in root inspection or tracked code-diver paths. Reference comparison
 cannot run; restore/provide the reference and its config before acceptance.
@@ -548,8 +548,8 @@ cannot run; restore/provide the reference and its config before acceptance.
 Supplemental default-config build only:
 
 ```sh
-"$BIN" index --catalog-only --root /Users/iurii.medvedev/Work/knotgate \
-  --out .tmp/m2a/knotgate-current-default-1000.jsonl \
+"$BIN" index --catalog-only --root <secondary-repo> \
+  --out .tmp/m2a/secondary-current-default-1000.jsonl \
   --tokenize-content-chars 1000
 ```
 
@@ -579,7 +579,7 @@ Full suite: **142 unit tests per binary + 5 integrations = 147 distinct tests /
 contains 21 symbols. Goldens are manually reference-derived, not Python-executed.
 These are prior worker results, not tests rerun by this documentation update.
 
-### Measured M2b Pier evidence
+### Measured M2b medium-repo evidence
 
 Same read-only root/config/reference as above; reference source revision is
 unpinned and freshness unknown. Agent 5 built 16532 records against 16450 in the
@@ -587,13 +587,13 @@ reference, with full-content tokenization:
 
 ```sh
 BIN=native/code_diver_search_bin/target/debug/code-diver
-PIER=/Users/iurii.medvedev/Work/sre-support-pier
-"$BIN" index --catalog-only --root "$PIER" \
-  --config "$PIER/.code-diver/code-diver-pier.yml" --out .tmp/m2b/pier-native.jsonl
-"$BIN" catalog-compare --reference "$PIER/tmp/rust-pier/rust_catalog.jsonl" \
-  --built .tmp/m2b/pier-native.jsonl --lane python
-"$BIN" catalog-compare --reference "$PIER/tmp/rust-pier/rust_catalog.jsonl" \
-  --built .tmp/m2b/pier-native.jsonl --lane rust
+MEDIUM_REPO=<medium-repo>
+"$BIN" index --catalog-only --root "$MEDIUM_REPO" \
+  --config "$MEDIUM_REPO/.code-diver/code-diver-medium.yml" --out .tmp/m2b/medium-native.jsonl
+"$BIN" catalog-compare --reference "$MEDIUM_REPO/tmp/rust-medium/rust_catalog.jsonl" \
+  --built .tmp/m2b/medium-native.jsonl --lane python
+"$BIN" catalog-compare --reference "$MEDIUM_REPO/tmp/rust-medium/rust_catalog.jsonl" \
+  --built .tmp/m2b/medium-native.jsonl --lane rust
 ```
 
 Python: reference **122 files / 244 records**, built **124 files / 248 records**.
@@ -611,8 +611,8 @@ records, leaving 124 built Python files. Raw recursive counts were 47319 `.py`,
 are irrelevant to the roughly 120 scoped files. All 110 Rust files are under
 excluded `tmp/`.
 
-Pier and IntelliJ references both contain **zero Rust records** (IntelliJ also
-has zero Python records). Pier's empty Rust comparison exits 0 but establishes
+Medium-repo and IntelliJ references both contain **zero Rust records** (IntelliJ also
+has zero Python records). Medium-repo's empty Rust comparison exits 0 but establishes
 no nonempty real-world Rust parity; only golden/unit/integration validation is
 available. Required next verification: a nonempty pinned Rust reference/config,
 Python reference snapshot/freshness confirmation and hidden-coverage acceptance,
@@ -736,9 +736,9 @@ There were 58 final points and five cross-encoder-reranked scratch search result
 All four owned scratch collections were confirmed HTTP 404 after cleanup.
 TLS verified: default untrusted leaf rejected, explicit insecure warned/succeeded,
 and a proper signed leaf with explicit CA bundle succeeded.
-Pier read-only scan produced 16,532 items against 49,006 existing points:
+Medium-repo read-only scan produced 16,532 items against 49,006 existing points:
 82 added, 8,225 changed, 32,556 deleted, 8,225 unchanged. This is not permission
-to apply/prune Pier and not a retrieval/catalog parity proof.
+to apply/prune the medium-repo collection and not a retrieval/catalog parity proof.
 
 ### Profile safety correction
 
@@ -809,10 +809,10 @@ unmet under the no-Python-execution constraint.
 Final QA repeat: rerun the Cargo commands above, then fresh owned scratch index
 initial/unchanged/edit/delete/prune/search and the existing TLS smoke using shared
 search `--config`. Confirm changed model/prefix fail migration before writes and
-all scratch collections are cleaned to 404. Never apply/prune existing Pier.
+all scratch collections are cleaned to 404. Never apply/prune existing medium-repo.
 ## Acceptance update — 2026-10-07 (owner)
 
 Fresh Python-built references (scripts/dump_rust_catalog.py, run once as the golden producer, outputs kept outside the repository):
 - IntelliJ (`configs/intellij/intellij-h66b-budget.yml`, intellij-community at c6143439a2a4): 135404 items; the Rust builder gives JVM lane 129138/129138 equal in content, tokens and first-500 embed text (100%), generic lane 6266/6266 (100%); C/C++ lane has 0 items in this config. The earlier 93% was a stale reference (built from an old snapshot by rust_bench_prepare.py).
-- Pier vs the Python-built collection code_diver_pier_gguf (same commit as the golden catalog): `index` dry run reports added=82 (hidden .github files, decided by SPEC 5.1), changed=0, deleted=32556 (vendor points that the catalog excludes by design): every one of the 16450 reference items matches in content.
+- Medium-repo vs the Python-built collection `code_diver_medium_gguf` (same commit as the golden catalog): `index` dry run reports added=82 (hidden .github files, decided by SPEC 5.1), changed=0, deleted=32556 (vendor points that the catalog excludes by design): every one of the 16450 reference items matches in content.
 - Build of the IntelliJ catalog: 193 s in a debug build, 2.84 GB peak RSS (streaming output is still to do).

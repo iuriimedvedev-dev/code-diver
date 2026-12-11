@@ -47,7 +47,6 @@ from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 from .. import build_version
-from ..inspection.grep_service import GrepService
 from ..inspection.info_service import InfoService
 from ..inspection.read_excerpt_service import ReadExcerptService
 from ..inspection.symbols_service import SymbolsService
@@ -255,16 +254,28 @@ class ToolSpec:
     input_schema: dict[str, Any]
     required_scopes: tuple[str, ...]
     handler: Callable[[RemoteToolService, dict[str, Any]], str]
+    # MCP annotation overrides. ``None`` keeps the default derived from the required
+    # scopes (read-only and idempotent iff the tool needs no write scope). The background
+    # task tools below override it because they mutate server state while being listed
+    # under the read scope.
+    read_only_hint: bool | None = None
+    idempotent_hint: bool | None = None
 
     def to_mcp(self) -> dict[str, Any]:
+        read_only = (
+            self.read_only_hint
+            if self.read_only_hint is not None
+            else WRITE_SCOPE not in self.required_scopes
+        )
+        idempotent = self.idempotent_hint if self.idempotent_hint is not None else read_only
         return {
             "name": self.name,
             "description": self.description,
             "inputSchema": self.input_schema,
             "annotations": {
-                "readOnlyHint": WRITE_SCOPE not in self.required_scopes,
+                "readOnlyHint": read_only,
                 "destructiveHint": False,
-                "idempotentHint": WRITE_SCOPE not in self.required_scopes,
+                "idempotentHint": idempotent,
                 "openWorldHint": False,
             },
         }
@@ -314,22 +325,6 @@ class RemoteToolService:
                 },
                 required_scopes=(READ_SCOPE,),
                 handler=_tool_search,
-            ),
-            ToolSpec(
-                name="code_diver_grep",
-                description="Search literal text or regex patterns across the codebase.",
-                input_schema={
-                    "type": "object",
-                    "properties": {
-                        "pattern": {"type": "string"},
-                        "path": {"type": "string"},
-                        "limit": {"type": "integer", "default": 50},
-                        "regex": {"type": "boolean", "default": False},
-                    },
-                    "required": ["pattern"],
-                },
-                required_scopes=(READ_SCOPE,),
-                handler=_tool_grep,
             ),
             ToolSpec(
                 name="code_diver_read",
@@ -397,6 +392,8 @@ class RemoteToolService:
                 },
                 required_scopes=(READ_SCOPE,),
                 handler=_tool_submit_agent_search,
+                read_only_hint=False,
+                idempotent_hint=False,
             ),
             ToolSpec(
                 name="code_diver_task_status",
@@ -430,6 +427,8 @@ class RemoteToolService:
                 },
                 required_scopes=(READ_SCOPE,),
                 handler=_tool_task_cancel,
+                read_only_hint=False,
+                idempotent_hint=False,
             ),
             ToolSpec(
                 name="code_diver_tasks_list",
@@ -610,20 +609,6 @@ def _tool_search(service: RemoteToolService, args: dict[str, Any]) -> str:
     return _json(items)
 
 
-def _tool_grep(service: RemoteToolService, args: dict[str, Any]) -> str:
-    pattern = str(args.get("pattern") or "")
-    if not pattern:
-        raise ToolError("pattern is required")
-    config, _ = service.runtime()
-    matches = GrepService(config.root).search(
-        pattern=pattern,
-        path=args.get("path"),
-        limit=int(args.get("limit", 50)),
-        regex=bool(args.get("regex", False)),
-    )
-    return _json([{"path": match.path, "line": match.line, "text": match.text} for match in matches])
-
-
 def _tool_read(service: RemoteToolService, args: dict[str, Any]) -> str:
     file_path = str(args.get("file") or "")
     if not file_path:
@@ -684,8 +669,14 @@ def _tool_submit_agent_search(service: RemoteToolService, args: dict[str, Any]) 
             }
             if include_symbols:
                 try:
-                    symbols = SymbolsService(config.root).list_symbols(path=result.item.path, limit=20)
-                    item["file_symbols"] = [symbol.name for symbol in symbols]
+                    payload = SymbolsService(config.root).structured(
+                        path=result.item.path, limit=20
+                    )
+                    item["file_symbols"] = [
+                        symbol["name"]
+                        for symbol in payload.get("symbols", [])
+                        if symbol.get("name")
+                    ]
                 except Exception:
                     item["file_symbols"] = []
             items.append(item)

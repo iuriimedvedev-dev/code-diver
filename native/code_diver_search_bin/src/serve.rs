@@ -6,7 +6,7 @@
 //! runtime like `mcp` does. The request handling is shared with the stdio server in `mcp.rs`;
 //! this module adds the socket, connection limits and graceful shutdown.
 //!
-//! The first version of this transport was written by Angkira against v0.4.5; it is ported here
+//! This transport keeps one long-lived process per listening socket; it is ported here
 //! onto the current MCP server with the hardening listed in the commit history.
 
 use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt};

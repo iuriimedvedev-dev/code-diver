@@ -10,7 +10,7 @@ Measures:
 
 Compares results against:
   - Raw Vector Search baseline (55% Hit@1)
-  - JetBrains Context (jbcontext) baseline (100% Hit@1)
+  - Cloud Baseline (100% Hit@1)
 """
 
 from __future__ import annotations
@@ -594,10 +594,10 @@ def print_comparison_report(report: dict[str, Any]) -> None:
         )
     )
 
-    # Baseline 2: JetBrains Context
+    # Baseline 2: Cloud Baseline
     print(
         fmt.format(
-            "JetBrains Context (jbcontext)",
+            "Cloud Baseline",
             "20",
             "100.0%",
             "100.0%",

@@ -185,7 +185,7 @@ experiments:
       generation:
         provider: openai_compatible
         model: openai/gpt-4o-mini
-        url: https://litellm.labs.jb.gg/v1/chat/completions
+        url: http://localhost:4000/v1/chat/completions
         # null (not omitted): hypothesis generation merges onto top-level generation which
         # still has api_key: local from h66b. null forces env resolution (LITE_LLM_KEY).
         api_key:
@@ -203,7 +203,7 @@ experiments:
       generation:
         provider: openai_compatible
         model: openai/gpt-4o-mini
-        url: https://litellm.labs.jb.gg/v1/chat/completions
+        url: http://localhost:4000/v1/chat/completions
         api_key:
         temperature: 0
         max_tokens: 1536
@@ -235,7 +235,7 @@ experiments:
       generation:
         provider: openai_compatible
         model: openai/gpt-4o-mini
-        url: https://litellm.labs.jb.gg/v1/chat/completions
+        url: http://localhost:4000/v1/chat/completions
         api_key:
         temperature: 0
         max_tokens: 512
@@ -262,7 +262,7 @@ experiments:
       generation:
         provider: openai_compatible
         model: openai/gpt-4o-mini
-        url: https://litellm.labs.jb.gg/v1/chat/completions
+        url: http://localhost:4000/v1/chat/completions
         api_key:
         temperature: 0
         max_tokens: 1024
@@ -286,7 +286,7 @@ experiments:
       generation:
         provider: openai_compatible
         model: openai/gpt-4o-mini
-        url: https://litellm.labs.jb.gg/v1/chat/completions
+        url: http://localhost:4000/v1/chat/completions
         api_key:
         temperature: 0
         max_tokens: 512
@@ -307,7 +307,7 @@ experiments:
       generation:
         provider: openai_compatible
         model: openai/gpt-4o-mini
-        url: https://litellm.labs.jb.gg/v1/chat/completions
+        url: http://localhost:4000/v1/chat/completions
         api_key:
         temperature: 0
         max_tokens: 512

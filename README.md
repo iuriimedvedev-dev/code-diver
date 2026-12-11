@@ -12,7 +12,7 @@ code-diver doctor --json
 The installer verifies SHA256 and runs setup interactively: enter the team profile
 URL or file path, then credentials at the hidden prompt. Run it in a terminal.
 It requires a compatible published
-v0.6.5 release; this documentation does not assert current release availability.
+v1.0.0 release; this documentation does not assert current release availability.
 See [the colleague guide](docs/COLLEAGUES.md) for PASS/FAIL checks and recovery.
 After setup, use the binary directly:
 
@@ -34,11 +34,11 @@ The Python distribution is deprecated for new installations; see
 The research and historical prototype documentation below is separate from this
 single-binary installation path.
 
-## Benchmark: code-diver v0.2.0 vs jbcontext 0.9.14
+## Benchmark: code-diver v0.2.0 vs Cloud Baseline (Bi-Encoder)
 
 Evaluated on the full IntelliJ Community codebase (135,404 files, commit `c6143439a2a4`) across 1,065 ground-truth query answer sets (`datasets/intellij_eval_1000.answer_sets.jsonl`). Both engines were benchmarked sequentially on Apple Silicon (M3 Max) using the exact same evaluation metrics:
 
-| Metric | `jbcontext 0.9.14` | `code-diver Optimized Fast` (Rust) | Delta |
+| Metric | `Cloud Baseline (Bi-Encoder)` | `code-diver Optimized Fast` (Rust) | Delta |
 | :--- | :---: | :---: | :---: |
 | **Evaluated Queries** | 1,065 (1 failed) | 1,065 (**0 failed**) | **-1 fail** |
 | **File Hit@1** | 37.9% | **66.9%** | **+29.0 pp** (+76.5% rel) |
@@ -48,7 +48,7 @@ Evaluated on the full IntelliJ Community codebase (135,404 files, commit `c61434
 | **Latency (mean)** | 1,307 ms | **670 ms** | **2.0x faster** (-637 ms) |
 | **Latency (p95)** | 1,448 ms | **778 ms** | **1.9x faster** (-670 ms) |
 
-> **Local Privacy vs Cloud**: `jbcontext` acts as a thin client querying remote cloud servers. In contrast, `code-diver` operates **100% locally and privately**, outperforming cloud latency with on-device vector search, lexical BM25, graph diffusion, and cross-encoder neural reranking.
+> **Local Privacy & Architecture**: `code-diver` operates **100% locally and privately** on-device with zero code egress, achieving sub-second search latency via local vector retrieval, lexical BM25, graph diffusion, and cross-encoder neural reranking.
 
 ---
 
@@ -56,9 +56,9 @@ Evaluated on the full IntelliJ Community codebase (135,404 files, commit `c61434
 
 Complete end-to-end evaluation: Search $\to$ AST Outline & Excerpt Slicing $\to$ LLM Answer $\to$ Source Line AST Verification.
 
-### 1. End-to-End Pipeline: `jbcontext` vs Local vs Cloud
+### 1. End-to-End Pipeline: Single-Pass Cloud Baseline vs Local vs Cloud
 
-| Stage / Metric | `jbcontext 0.9.14` | `code-diver Local (Best)` (`gemma-4-e2b` / `Qwen3-Coder`) | `code-diver Cloud LiteLLM` (`gemini-3.5-flash-lite`) |
+| Stage / Metric | `Cloud Baseline (Bi-Encoder)` | `code-diver Local (Best)` (`gemma-4-e2b` / `Qwen3-Coder`) | `code-diver Cloud LiteLLM` (`gemini-3.5-flash-lite`) |
 | :--- | :---: | :---: | :---: |
 | **Search Hit@1 / Hit@10** | 37.9% / 63.7% | **66.9% / 76.8%** | **66.9% / 76.8%** |
 | **Search Latency (mean)** | 1,308 ms | **670 ms** (2.0x faster) | **670 ms** (2.0x faster) |
@@ -98,7 +98,7 @@ Comprehensive needle-in-a-haystack function localization across 6 programming la
 | **`code-diver` Dual-Context (`gemini-3.5-flash-lite`)** | Cloud API | 600 | **93.7%** | **97.0%** | **0.953** | **89.3%** | 98.2% |
 | **`code-diver` Dual-Context (`gemma-4-e4b-it-4bit`)** | **100% Local MLX** | 600 | **91.2%** | **96.0%** | **0.936** | **86.3%** | **97.7%** |
 | `code-diver` Raw Vector (no LLM rerank) | Local Qdrant | 600 | 81.7% | 91.5% | 0.852 | 54.1% | 85.0% |
-| `jbcontext 0.9.14` (Cloud baseline, 5-lang subset) | JetBrains Cloud | 500 | 87.0% | 94.2% | 0.895 | 78.4% | N/A |
+| `Cloud Baseline (Bi-Encoder)` (5-lang subset) | Cloud Search API | 500 | 87.0% | 94.2% | 0.895 | 78.4% | N/A |
 
 ### Gemma 4 E4B (Local MLX) Per-Language Breakdown:
 - **TypeScript**: **95.0%** Hit@1, **92.0%** Line Overlap (Agent Lat: 22.2s)
@@ -108,18 +108,18 @@ Comprehensive needle-in-a-haystack function localization across 6 programming la
 - **Java**: **91.0%** Hit@1, **86.0%** Line Overlap (Agent Lat: 26.5s)
 - **C++**: **85.0%** Hit@1, **77.0%** Line Overlap (Agent Lat: 26.0s)
 
-*Full benchmark artifacts and execution logs available in `.benchmarks/repoqa/agent_gemma4_e4b_cascade_600.json` and [`docs/benchmarks/large_scale_benchmarks.md`](docs/benchmarks/large_scale_benchmarks.md).*
+*Full benchmark results and methodology available in [`docs/benchmarks/large_scale_benchmarks.md`](docs/benchmarks/large_scale_benchmarks.md).*
 
 ## Model Context Protocol (MCP) & Remote Transports
 
-Code Diver can be integrated directly into **OpenCode**, **Claude Desktop**, **Cursor**, **Windsurf**, Kubernetes mesh clusters (`knotgate`), or custom multi-agent architectures.
+Code Diver can be integrated directly into **OpenCode**, **Claude Desktop**, **Cursor**, **Windsurf**, Kubernetes gRPC service meshes, or custom multi-agent architectures.
 
 > 📖 **Architecture Deep Dive**: See [`docs/architecture/retrieval_and_mcp_architecture.md`](docs/architecture/retrieval_and_mcp_architecture.md) for full architectural specifications, ASCII data flow diagrams, the H-91a 4-stage cascade, and the complete model fleet breakdown.
 
 ### 1. Unified Remote Server (`code-diver serve`)
 Starting with v0.4.3+, `code-diver serve` hosts both HTTP and high-performance gRPC transports simultaneously:
 - **MCP Streamable HTTP**: standard `POST/GET/DELETE /mcp` transport with `Mcp-Session-Id`, SSE streaming, and one shared `SearchRuntime` for every client. Legacy JSON-RPC aliases `POST /mcp/rpc` and `POST /` remain for pre-spec clients.
-- **knotgate gRPC MCP Service**: Native Kubernetes service mesh integration implementing `mcp.service.v1.MCPService` (`ListTools`, `CallTool`, `GetHealth`, `GetCapabilities`) on `--grpc-port 50051`.
+- **gRPC MCP Service**: Native Kubernetes service mesh integration implementing `mcp.service.v1.MCPService` (`ListTools`, `CallTool`, `GetHealth`, `GetCapabilities`) on `--grpc-port 50051`.
 - **REST & SSE Endpoints**: `/api/v1/search`, `/api/v1/info`, `/api/v1/index/trigger`, `/api/v1/index/ingest`, `/health`, `/api/v1/runtime/stats`, plus ACP at `/acp/v1/rpc`.
 - **Optional HTTPS and OAuth 2.1**: TLS from env (including mTLS), dynamic client registration, authorization code + PKCE S256, refresh tokens, revocation, and `code:read` / `code:write` scopes. OAuth is off by default. See [`docs/http-mcp.md`](docs/http-mcp.md).
 
@@ -134,7 +134,7 @@ CODE_DIVER_OAUTH_ENABLED=1 \
 CODE_DIVER_OAUTH_ISSUER=https://mcp.example.internal:18080 \
 CODE_DIVER_OAUTH_JWT_SECRET_FILE=~/.config/code-diver/oauth-jwt.secret \
 CODE_DIVER_OAUTH_CONSENT_SECRET=one-time-code \
-code-diver serve --config ~/.config/code-diver/cortex.yml \
+code-diver serve --config ~/.config/code-diver/myproject.yml \
   --host 127.0.0.1 --http-port 18080 --grpc-port 0
 
 # Or run the stdio MCP server for local CLI agents
@@ -142,7 +142,7 @@ code-diver mcp
 ```
 
 ### 2. Capabilities & Tools
-- **Synchronous Subsecond Search**: `code_diver_search`, `code_diver_symbols`, `code_diver_read`, `code_diver_grep`, `code_diver_tree`, `code_diver_info`.
+- **Synchronous Subsecond Search**: `code_diver_search`, `code_diver_symbols`, `code_diver_read`, `code_diver_tree`, `code_diver_info`. (For exact literal/regex text search, MCP agents should use their native grep/ripgrep tool; the standalone CLI `code-diver grep` remains available, powered by ripgrep crates.)
 - **Remote Ingest & Dynamic Indexing**: `TriggerIndex`, `IngestFiles` via REST and gRPC without container restarts.
 - **Asynchronous Task API**: `code_diver_submit_agent_search`, `code_diver_task_status`, `code_diver_task_result`, `code_diver_task_cancel`.
 
@@ -159,7 +159,7 @@ See detailed guides in [`docs/architecture/retrieval_and_mcp_architecture.md`](d
 
 Deploy Code Diver as a shared team search platform backed by a central Qdrant cluster:
 - **Docker Compose**: `deploy/docker/docker-compose.yml`
-- **Kubernetes Manifests**: `deploy/k8s/code-diver-k8s.yaml` (Deployment, Service, PVC, ConfigMap)
+- **Kubernetes (Kustomize)**: [`deploy/k8s/`](deploy/k8s/README.md) (`overlays/local` for home/dev, `overlays/work` for TLS + OAuth 2.1, `overlays/project-example` for multi-project setups)
 
 See [`docs/deployment/cloud_k8s.md`](docs/deployment/cloud_k8s.md) for step-by-step setup and team sharing instructions.
 
@@ -169,14 +169,14 @@ See [`docs/deployment/cloud_k8s.md`](docs/deployment/cloud_k8s.md) for step-by-s
 
 ```bash
 # Build the standalone binary
-cargo build --release --manifest-path native/code_diver_search_bin/Cargo.toml
+cargo build --release --bin code-diver --manifest-path native/code_diver_search_bin/Cargo.toml
 
 # Check health and dependencies (Qdrant, embedding, CE)
-./native/code_diver_search_bin/target/release/code_diver_search_bin --doctor
+./native/code_diver_search_bin/target/release/code-diver doctor
 
 # Search
-./native/code_diver_search_bin/target/release/code_diver_search_bin \
-  --query "where is project structure dialog"
+./native/code_diver_search_bin/target/release/code-diver search \
+  "where is project structure dialog"
 ```
 
 ## Python Setup (Legacy & Research Orchestration)

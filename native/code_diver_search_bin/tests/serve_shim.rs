@@ -241,9 +241,18 @@ async fn serve_answers_shim_reloads_and_shuts_down_cleanly() {
     let list = shim.request(3, "tools/list", json!({})).await;
     let tools = list["result"]["tools"].as_array().unwrap();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    for expected in ["code_diver_search", "code_diver_read", "code_diver_grep"] {
-        assert!(names.contains(&expected), "{names:?}");
-    }
+    assert_eq!(
+        names,
+        [
+            "code_diver_search",
+            "code_diver_read",
+            "code_diver_symbols",
+            "code_diver_tree",
+            "code_diver_info",
+        ],
+        "{names:?}"
+    );
+    assert!(!names.contains(&"code_diver_grep"));
 
     let health = shim.health().await;
     assert_eq!(health["items"], 1);

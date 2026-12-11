@@ -80,7 +80,7 @@ The current graph hash is not a source-corpus/Qdrant snapshot hash; the historic
 
 ## Exact validation commands
 
-Run from `/Users/iurii.medvedev/Work/code-diver`. All writes below stay in the owned candidate-budget artifact directory. Initial two-case smoke passed before full replay; the final script was then tested and the same smoke/replays repeated after audit instrumentation changes.
+Run from `<repo-root>`. All writes below stay in the owned candidate-budget artifact directory. Initial two-case smoke passed before full replay; the final script was then tested and the same smoke/replays repeated after audit instrumentation changes.
 
 ```bash
 python3 -B -m unittest discover -s tests -p test_research_candidate_budget.py -v

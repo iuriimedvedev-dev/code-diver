@@ -316,6 +316,11 @@ impl Session {
             result["result"]["serverInfo"]["version"],
             env!("CARGO_PKG_VERSION")
         );
+        assert!(
+            result["result"]["instructions"]
+                .as_str()
+                .is_some_and(|text| !text.is_empty())
+        );
         self.send(json!({"jsonrpc":"2.0","method":"notifications/initialized"}))
             .await;
     }
@@ -388,7 +393,20 @@ async fn protocol_and_hostile_arguments_without_catalog() {
         let result = s.receive().await;
         let values = result["result"][field].as_array().unwrap();
         if field == "tools" {
-            assert_eq!(values.len(), 6);
+            assert_eq!(values.len(), 5);
+            assert!(!values.iter().any(|tool| tool["name"] == "code_diver_grep"));
+            for tool in values {
+                assert_eq!(tool["annotations"]["readOnlyHint"], true, "{tool}");
+                assert_eq!(tool["annotations"]["destructiveHint"], false, "{tool}");
+                for (name, property) in tool["inputSchema"]["properties"].as_object().unwrap() {
+                    assert!(
+                        property["description"]
+                            .as_str()
+                            .is_some_and(|text| !text.trim().is_empty()),
+                        "{tool} property {name} lacks a description"
+                    );
+                }
+            }
             let symbols = values
                 .iter()
                 .find(|tool| tool["name"] == "code_diver_symbols")
@@ -413,7 +431,6 @@ async fn protocol_and_hostile_arguments_without_catalog() {
     }
     for (name, args) in [
         ("code_diver_read", json!({"file":"hello.rs"})),
-        ("code_diver_grep", json!({"pattern":"hello"})),
         ("code_diver_tree", json!({})),
         ("code_diver_symbols", json!({"path":"hello.rs"})),
     ] {
@@ -455,20 +472,45 @@ async fn protocol_and_hostile_arguments_without_catalog() {
         json!({"query":1}),
         json!({"query":"x","limit":-1}),
         json!({"query":"x","preview_chars":1.5}),
+        json!({"query":"x","path_prefix":""}),
+        json!({"query":"x","path_prefix":"  "}),
+        json!({"query":"x","path_prefix":42}),
     ] {
-        assert_eq!(
-            s.call(12, "code_diver_search", args).await["result"]["isError"],
-            true
-        );
+        let result = s.call(12, "code_diver_search", args).await;
+        assert_eq!(result["result"]["isError"], true, "{result}");
     }
+    for prefix in ["", "  "] {
+        let result = s
+            .call(
+                12,
+                "code_diver_search",
+                json!({"query":"x","path_prefix":prefix}),
+            )
+            .await;
+        let text = result["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("path_prefix"), "{result}");
+    }
+    let invalid_prefix = s
+        .call(
+            12,
+            "code_diver_search",
+            json!({"query":"x","path_prefix":42}),
+        )
+        .await;
+    let text = invalid_prefix["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap();
+    assert!(text.contains("path_prefix"), "{invalid_prefix}");
     let info = s.call(12, "code_diver_info", json!({})).await;
     assert_eq!(info["result"]["isError"], false);
     let info: Value =
         serde_json::from_str(info["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(info["qdrant_collection"], "zz_synthetic_info");
+    let grep = s
+        .call(12, "code_diver_grep", json!({"pattern":"hello"}))
+        .await;
+    assert_eq!(grep["result"]["isError"], true, "{grep}");
     for (name, args) in [
-        ("code_diver_grep", json!({"pattern":"[","regex":true})),
-        ("code_diver_grep", json!({"pattern":"x","path":"../.."})),
         ("code_diver_tree", json!({"depth":"three"})),
         ("code_diver_tree", json!({"path":"../.."})),
         ("code_diver_symbols", json!({"limit":-1})),

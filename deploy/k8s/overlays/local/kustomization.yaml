@@ -28,7 +28,7 @@ resources:
 images:
   - name: code-diver
     newName: registry.local/code-diver
-    newTag: "0.6.5"
+    newTag: "1.0.0"
 
 patches:
   - path: configmap.patch.yaml

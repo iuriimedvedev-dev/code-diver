@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Benchmark JetBrains Context CLI (jbcontext) on RepoQA needles: psf/black & google/gson.
+"""Benchmark Reference Baseline search CLI on RepoQA needles: psf/black & google/gson.
 
 Compares retrieval accuracy and latency side-by-side against code-diver:
 1. Unpacks repository files into .benchmarks/repoqa/<lang>/<repo_slug>
-2. Ensures isolated git repo inside target directory (required by jbcontext)
-3. Indexes with `jbcontext index --project-path <repo_dir>`
+2. Ensures isolated git repo inside target directory
+3. Indexes target repo with baseline index command
 4. Executes the 10 needles for psf/black and 10 needles for google/gson
 5. Computes:
    - File Hit@1, Hit@3, Hit@5
    - File MRR
    - Line Overlap@1, Overlap@3
    - Query Latency (mean, median, p95)
-6. Compares side-by-side with code-diver's results!
+6. Compares side-by-side with code-diver's results.
 """
 
 from __future__ import annotations
@@ -27,7 +27,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-DEFAULT_JBCONTEXT_BIN = str(Path.home() / ".jbcontext" / "bin" / "jbcontext")
+DEFAULT_BASELINE_BIN = os.environ.get("BASELINE_BIN") or os.environ.get("JBCONTEXT_BIN") or str(Path.home() / ".jbcontext" / "bin" / "jbcontext")
+DEFAULT_JBCONTEXT_BIN = DEFAULT_BASELINE_BIN
 DEFAULT_DATASET = Path("artifacts/repoqa/repoqa.json.gz")
 DEFAULT_BENCHMARKS_DIR = Path(".benchmarks/repoqa")
 DEFAULT_CODEDIVER_REPORT = Path(".benchmarks/repoqa/codediver_results.json")
@@ -431,9 +432,9 @@ def print_side_by_side_comparison(
                 f"{cd['mean_latency_ms']:.1f} ms",
             ))
 
-        # Print jbcontext row
+        # Print baseline row
         print(col_fmt.format(
-            "JetBrains Context",
+            "Cloud Baseline",
             f"`{repo}`",
             str(jb["needles_count"]),
             f"{jb['file_hit1']:.1%}",
@@ -480,7 +481,7 @@ def print_side_by_side_comparison(
         ))
 
     print(col_fmt.format(
-        "**JetBrains Context**",
+        "**Cloud Baseline**",
         "**OVERALL**",
         str(total_jb_needles),
         f"**{jb_avg_h1:.1%}**",
@@ -495,14 +496,14 @@ def print_side_by_side_comparison(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Evaluate jbcontext on RepoQA needles and compare with code-diver.")
+    parser = argparse.ArgumentParser(description="Evaluate baseline search tool on RepoQA needles and compare with code-diver.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET, help="Path to repoqa.json.gz dataset.")
     parser.add_argument("--benchmarks-dir", type=Path, default=DEFAULT_BENCHMARKS_DIR, help="Root directory for unpacked corpora.")
-    parser.add_argument("--jbcontext-bin", default=DEFAULT_JBCONTEXT_BIN, help="Path to jbcontext CLI binary.")
-    parser.add_argument("--limit", type=int, default=20, help="Number of retrieved results per query from jbcontext.")
-    parser.add_argument("--reindex", action="store_true", help="Force re-indexing via jbcontext index.")
+    parser.add_argument("--baseline-bin", "--jbcontext-bin", dest="jbcontext_bin", default=DEFAULT_BASELINE_BIN, help="Path to baseline search CLI binary.")
+    parser.add_argument("--limit", type=int, default=20, help="Number of retrieved results per query from baseline.")
+    parser.add_argument("--reindex", action="store_true", help="Force re-indexing via baseline index.")
     parser.add_argument("--force-unpack", action="store_true", help="Force re-unpacking files from archive.")
-    parser.add_argument("--output", type=Path, default=Path(".benchmarks/repoqa/jbcontext_results.json"), help="Output path for jbcontext results JSON.")
+    parser.add_argument("--output", type=Path, default=Path(".benchmarks/repoqa/baseline_results.json"), help="Output path for baseline results JSON.")
     parser.add_argument("--all-100", action="store_true", help="Run 100-needle benchmark across 10 multilingual repos.")
     parser.add_argument("--repos", nargs="+", help="Specific repo names to evaluate (e.g. psf/black google/gson)")
     parser.add_argument("--no-codediver", action="store_true", help="Skip loading / comparing with code-diver.")

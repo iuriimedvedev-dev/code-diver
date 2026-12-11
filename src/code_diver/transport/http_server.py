@@ -27,6 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from .. import build_version
 from ..config import ConfigLoader
 from ..inspection.grep_service import GrepService
 from ..inspection.info_service import InfoService
@@ -125,7 +126,7 @@ def create_remote_app(
     """
     app = FastAPI(
         title="Code Diver Remote Engine",
-        version="0.4.5",
+        version=build_version(),
         description="Unified Remote API: HTTP, SSE, MCP, and ACP for code retrieval & exploration",
     )
 
@@ -184,7 +185,7 @@ def create_remote_app(
     # --- Health ---
     @app.get("/health")
     async def health() -> dict[str, str]:
-        return {"status": "ok", "version": "0.4.5"}
+        return {"status": "ok", "version": build_version()}
 
     # --- REST Inspection & Search ---
     @app.post("/api/v1/search")
@@ -332,7 +333,7 @@ def create_remote_app(
                     "agentInfo": {
                         "name": "code-diver",
                         "title": "Code Diver Exploration Agent",
-                        "version": "0.4.5",
+                        "version": build_version(),
                     },
                 },
             }

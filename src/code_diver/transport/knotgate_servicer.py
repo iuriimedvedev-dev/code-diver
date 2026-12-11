@@ -9,8 +9,8 @@ from typing import Any
 
 import grpc
 
+from .. import build_version
 from ..config import ConfigLoader
-from ..inspection.grep_service import GrepService
 from ..inspection.info_service import InfoService
 from ..inspection.read_excerpt_service import ReadExcerptService
 from ..inspection.symbols_service import SymbolsService
@@ -55,21 +55,6 @@ class KnotgateMcpServiceServicer(mcp_service_pb2_grpc.MCPServiceServicer):
                         "limit": common_pb2.SchemaProperty(type="integer", description="Max items to return (default: 10)"),
                     },
                     required=["query"],
-                ),
-            ),
-            common_pb2.Tool(
-                name="code_diver_grep",
-                description="Search literal text or regex patterns across the codebase.",
-                title="Grep Codebase",
-                input_schema=common_pb2.ToolInputSchema(
-                    type="object",
-                    properties={
-                        "pattern": common_pb2.SchemaProperty(type="string", description="Search pattern"),
-                        "path": common_pb2.SchemaProperty(type="string", description="Subdirectory or file path"),
-                        "limit": common_pb2.SchemaProperty(type="integer", description="Max matches (default: 50)"),
-                        "regex": common_pb2.SchemaProperty(type="boolean", description="Whether pattern is a regex"),
-                    },
-                    required=["pattern"],
                 ),
             ),
             common_pb2.Tool(
@@ -162,15 +147,6 @@ class KnotgateMcpServiceServicer(mcp_service_pb2_grpc.MCPServiceServicer):
                 ]
                 text_content = json.dumps(out, indent=2)
 
-            elif tool_name == "code_diver_grep":
-                pattern = args.get("pattern", "")
-                path = args.get("path") or None
-                limit = int(args.get("limit", 50))
-                regex = args.get("regex", "false").lower() == "true"
-                matches = GrepService(config.root).search(pattern=pattern, path=path, limit=limit, regex=regex)
-                out = [{"path": m.path, "line": m.line, "text": m.text} for m in matches]
-                text_content = json.dumps(out, indent=2)
-
             elif tool_name == "code_diver_read":
                 file_p = args.get("file", "")
                 start_l = int(args.get("start_line", 1))
@@ -247,7 +223,7 @@ class KnotgateMcpServiceServicer(mcp_service_pb2_grpc.MCPServiceServicer):
             health=common_pb2.HealthInfo(
                 status="healthy",
                 server="code-diver",
-                version="0.4.5",
+                version=build_version(),
             ),
             metrics=metrics,
         )
@@ -261,8 +237,8 @@ class KnotgateMcpServiceServicer(mcp_service_pb2_grpc.MCPServiceServicer):
             response=common_pb2.Response(success=True),
             capabilities=mcp_service_pb2.ServiceCapabilities(
                 service_name="code-diver",
-                service_version="0.4.5",
-                supported_features=["search", "grep", "read", "symbols", "tree", "info", "indexing"],
+                service_version=build_version(),
+                supported_features=["search", "read", "symbols", "tree", "info", "indexing"],
                 supports_streaming=True,
                 supports_sessions=True,
                 requires_authentication=False,

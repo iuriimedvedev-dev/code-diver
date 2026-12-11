@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Run the code-diver IntelliJ eval dataset through jbcontext search and score it
+"""Run evaluation against baseline search and score it
 with the exact same file-level metric formulas as
 src/code_diver/services/evaluation_service.py (_file_metrics/_ndcg/_average_precision),
 so the two tools' numbers are directly comparable.
 
-jbcontext returns overlapping *chunks*, not one row per file, so a --limit large enough
+The baseline search returns overlapping *chunks*, not one row per file, so a --limit large enough
 to surface >=10 unique files is requested per query, then deduped to unique files by
 first-occurrence rank (same dedupe-then-slice semantics as code-diver's _dedupe_files).
 """
@@ -23,7 +23,8 @@ from pathlib import Path
 
 os.environ.setdefault("JBCONTEXT_NO_KEYCHAIN", "1")
 
-JBCONTEXT_BIN = str(Path.home() / ".jbcontext" / "bin" / "jbcontext")
+BASELINE_BIN = os.environ.get("BASELINE_BIN") or os.environ.get("JBCONTEXT_BIN") or str(Path.home() / ".jbcontext" / "bin" / "jbcontext")
+JBCONTEXT_BIN = BASELINE_BIN
 
 
 def matches_path_expected(path: str, expected: str) -> bool:
@@ -114,10 +115,11 @@ def run_jbcontext_search(
     timeout_s: float,
     revision: str | None,
     reranker: str | None,
+    binary: str = BASELINE_BIN,
 ) -> tuple[list[str], float, str | None]:
     started = time.perf_counter()
     cmd = [
-        JBCONTEXT_BIN,
+        binary,
         "search",
         "--project-path",
         project_path,
@@ -166,18 +168,19 @@ def main() -> int:
     parser.add_argument("--raw-limit", type=int, default=40, help="raw chunk limit requested per query")
     parser.add_argument("--file-limit", type=int, default=10, help="unique-file cutoff to score against (matches @10)")
     parser.add_argument("--timeout-s", type=float, default=60.0)
-    parser.add_argument("--out", "--output", dest="out", default=".code-diver/reports/jbcontext-intellij-1000.json")
+    parser.add_argument("--bin", dest="bin", default=BASELINE_BIN, help="path to baseline search binary")
+    parser.add_argument("--out", "--output", dest="out", default=".code-diver/reports/baseline-intellij-1000.json")
     parser.add_argument("--progress-every", type=int, default=25)
     parser.add_argument(
         "--revision",
         default=None,
-        help="pin jbcontext search to this exact indexed revision (must match an existing snapshot)",
+        help="pin baseline search to this exact indexed revision (must match an existing snapshot)",
     )
     parser.add_argument(
         "--reranker",
         default=None,
         choices=["OFF", "FAST", "BEST"],
-        help="jbcontext reranker mode (undocumented CLI flag; default when omitted is jbcontext's own default, FAST)",
+        help="baseline reranker mode flag",
     )
     args = parser.parse_args()
 
@@ -195,7 +198,7 @@ def main() -> int:
         query = case["query"]
         expected = case["expected"]
         paths, duration_ms, error = run_jbcontext_search(
-            args.project_path, query, args.raw_limit, args.timeout_s, args.revision, args.reranker
+            args.project_path, query, args.raw_limit, args.timeout_s, args.revision, args.reranker, binary=args.bin
         )
         durations.append(duration_ms)
         if error is not None:

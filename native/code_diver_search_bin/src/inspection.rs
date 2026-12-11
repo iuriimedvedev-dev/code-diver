@@ -1,11 +1,15 @@
 use std::fs::File;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
-use ignore::{Walk, WalkBuilder};
-use regex::RegexBuilder;
+use grep_regex::RegexMatcherBuilder;
+use grep_searcher::sinks::UTF8;
+use grep_searcher::{BinaryDetection, SearcherBuilder};
+use ignore::{Walk, WalkBuilder, WalkState};
 use serde_json::{Map, Value, json};
 
 use crate::catalog_builder::{pytext, symbols};
@@ -33,6 +37,14 @@ const EXCLUDED_DIRS: &[&str] = &[
     "__pycache__",
     ".pytest_cache",
 ];
+
+/// MCP-facing dispatcher: exact text search stays with the host's grep/ripgrep tool.
+pub fn call_mcp(root: &Path, tool: &str, args: &Value) -> Result<Value> {
+    match tool {
+        "code_diver_read" | "code_diver_tree" | "code_diver_symbols" => call(root, tool, args),
+        _ => bail!("Unknown tool: {tool}"),
+    }
+}
 
 /// Return an MCP tool result. The dispatcher converts errors into `isError` results.
 pub fn call(root: &Path, tool: &str, args: &Value) -> Result<Value> {
@@ -141,7 +153,7 @@ impl Sandbox {
             .map(|parts| parts.join("/"))
     }
 
-    fn walk(&self, start: &Path, hidden: bool, depth: Option<usize>, tree_order: bool) -> Walk {
+    fn walk_builder(&self, start: &Path, hidden: bool, depth: Option<usize>) -> WalkBuilder {
         let root = self.root.clone();
         let start = start.to_path_buf();
         let mut builder = WalkBuilder::new(&root);
@@ -162,6 +174,11 @@ impl Sandbox {
                             .any(|part| EXCLUDED_DIRS.iter().any(|name| part.as_os_str() == *name))
                     })
             });
+        builder
+    }
+
+    fn walk(&self, start: &Path, hidden: bool, depth: Option<usize>, tree_order: bool) -> Walk {
+        let mut builder = self.walk_builder(start, hidden, depth);
         builder.sort_by_file_path(move |a, b| {
             if tree_order {
                 (
@@ -183,7 +200,7 @@ impl Sandbox {
 
     fn ensure_visible(&self, target: &Path) -> Result<()> {
         let deadline = Instant::now() + WALK_TIMEOUT;
-        for entry in self.walk(target, false, None, false) {
+        for entry in self.walk_builder(target, false, None).build() {
             ensure!(
                 Instant::now() < deadline,
                 "Repository traversal timed out; narrow the path"
@@ -285,6 +302,40 @@ fn files(sandbox: &Sandbox, start: &Path) -> impl Iterator<Item = Result<PathBuf
         .take(MAX_FILES)
 }
 
+fn search_file(
+    sandbox: &Sandbox,
+    matcher: &grep_regex::RegexMatcher,
+    path: &Path,
+    remaining: usize,
+) -> Result<Vec<(String, u64, String)>> {
+    let Ok(text) = text_file(sandbox, path) else {
+        return Ok(Vec::new());
+    };
+    let label = sandbox.label(path)?;
+    let mut found = Vec::new();
+    let mut searcher = SearcherBuilder::new()
+        .binary_detection(BinaryDetection::quit(b'\x00'))
+        .line_number(true)
+        .build();
+    searcher
+        .search_slice(
+            matcher,
+            text.as_bytes(),
+            UTF8(|line_num, line| {
+                let clean = line.trim_end_matches(['\r', '\n']);
+                let formatted = if clean.chars().count() > MAX_GREP_LINE_CHARS {
+                    format!("{}...", pytext::prefix(clean, MAX_GREP_LINE_CHARS - 3))
+                } else {
+                    clean.to_string()
+                };
+                found.push((label.clone(), line_num, formatted));
+                Ok(found.len() < remaining)
+            }),
+        )
+        .context("Cannot search file")?;
+    Ok(found)
+}
+
 fn grep(sandbox: &Sandbox, args: &Map<String, Value>) -> Result<String> {
     let pattern = string_arg(args, "pattern", true)?.context("Missing pattern")?;
     ensure!(
@@ -296,43 +347,85 @@ fn grep(sandbox: &Sandbox, args: &Map<String, Value>) -> Result<String> {
         None => false,
         Some(value) => value.as_bool().context("regex must be a boolean")?,
     };
-    let compiled = if regex {
-        Some(
-            RegexBuilder::new(pattern)
-                .size_limit(MAX_REGEX_BYTES)
-                .build()
-                .context("Invalid or too complex regex; simplify the pattern")?,
-        )
-    } else {
-        None
-    };
+    let matcher = RegexMatcherBuilder::new()
+        .fixed_strings(!regex)
+        .size_limit(MAX_REGEX_BYTES)
+        .build(pattern)
+        .context("Invalid or too complex regex; simplify the pattern")?;
     let start = sandbox.resolve(string_arg(args, "path", false)?)?;
     sandbox.ensure_visible(&start)?;
-    let mut matches = Vec::new();
-    for path in files(sandbox, &start) {
-        let path = path?;
-        let Ok(text) = text_file(sandbox, &path) else {
-            continue;
-        };
-        for (index, line) in pytext::splitlines(&text).into_iter().enumerate() {
-            if compiled
-                .as_ref()
-                .map_or_else(|| line.contains(pattern), |regex| regex.is_match(line))
-            {
-                let line = if line.chars().count() > MAX_GREP_LINE_CHARS {
-                    format!("{}...", pytext::prefix(line, MAX_GREP_LINE_CHARS - 3))
-                } else {
-                    line.into()
-                };
-                matches
-                    .push(json!({"path": sandbox.label(&path)?, "line": index + 1, "text": line}));
-                if matches.len() >= limit {
-                    return Ok(serde_json::to_string_pretty(&matches)?);
-                }
-            }
-        }
-    }
+    let rows = if start.is_dir() {
+        grep_walk(sandbox, &matcher, &start, limit)?
+    } else {
+        search_file(sandbox, &matcher, &start, limit)?
+    };
+    let mut rows = rows;
+    rows.sort_by(|a, b| (a.0.as_str(), a.1).cmp(&(b.0.as_str(), b.1)));
+    rows.truncate(limit);
+    let matches: Vec<Value> = rows
+        .into_iter()
+        .map(|(path, line, text)| json!({"path": path, "line": line, "text": text}))
+        .collect();
     Ok(serde_json::to_string_pretty(&matches)?)
+}
+
+fn grep_walk(
+    sandbox: &Sandbox,
+    matcher: &grep_regex::RegexMatcher,
+    start: &Path,
+    limit: usize,
+) -> Result<Vec<(String, u64, String)>> {
+    let rows = Arc::new(Mutex::new(Vec::new()));
+    let files = Arc::new(AtomicUsize::new(0));
+    let timed_out = Arc::new(AtomicBool::new(false));
+    let deadline = Instant::now() + WALK_TIMEOUT;
+    sandbox
+        .walk_builder(start, true, None)
+        .build_parallel()
+        .run(|| {
+            let rows = rows.clone();
+            let files = files.clone();
+            let timed_out = timed_out.clone();
+            Box::new(move |entry| {
+                if Instant::now() >= deadline {
+                    timed_out.store(true, Ordering::Relaxed);
+                    return WalkState::Quit;
+                }
+                let Ok(entry) = entry else {
+                    return WalkState::Continue;
+                };
+                if !entry
+                    .file_type()
+                    .is_some_and(|kind| kind.is_file() && !kind.is_symlink())
+                {
+                    return WalkState::Continue;
+                }
+                if files.fetch_add(1, Ordering::Relaxed) >= MAX_FILES {
+                    return WalkState::Quit;
+                }
+                let remaining = {
+                    let found = rows.lock().unwrap();
+                    limit.saturating_sub(found.len())
+                };
+                if remaining == 0 {
+                    return WalkState::Quit;
+                }
+                if let Ok(found) = search_file(sandbox, matcher, entry.path(), remaining) {
+                    rows.lock().unwrap().extend(found);
+                }
+                if rows.lock().unwrap().len() >= limit {
+                    WalkState::Quit
+                } else {
+                    WalkState::Continue
+                }
+            })
+        });
+    ensure!(
+        !timed_out.load(Ordering::Relaxed),
+        "Repository traversal timed out; narrow the path"
+    );
+    let rows = rows.lock().unwrap();
+    Ok(rows.clone())
 }
 
 fn list_symbols(sandbox: &Sandbox, args: &Map<String, Value>) -> Result<String> {

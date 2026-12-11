@@ -2,12 +2,12 @@
 
 ## M2a — Go and TypeScript/JavaScript, 2026-10-07
 
-Oracle: existing read-only Pier `tmp/rust-pier/rust_catalog.jsonl` under
-`/Users/iurii.medvedev/Work/sre-support-pier`. Current root HEAD:
+Oracle: existing read-only medium-repo `tmp/rust-medium/rust_catalog.jsonl` under
+`<medium-repo>`. Current root HEAD:
 `b88c2267f7ea2289813ad1695ffa858ec1867707`; oracle generation revision unknown.
 Reproduction commands and exact scanner config are in STATUS.md, M2a section.
-Pier uses full-content tokenization; the 1000-character override belongs only
-to the supplemental Knotgate build, not this reference comparison.
+The medium repo uses full-content tokenization; the 1000-character override belongs only
+to the supplemental secondary-repo build, not this reference comparison.
 
 | Lane | Files (reference/built) | Items (reference/built) | ID equality | Content equality | Token equality | Embed500 equality |
 |---|---:|---:|---:|---:|---:|---:|
@@ -25,7 +25,7 @@ checked this alongside all fields. Full content equality also implies raw-conten
 first500 equality. Both lanes exceed the requested 99% field target and meet the
 100% ID target on this available reference, not all SPEC pinned snapshots.
 
-### All mismatch categories (whole Pier catalog at M2a)
+### All mismatch categories (whole medium-repo catalog at M2a)
 
 - Reference 16450 items, built 16532: zero missing, 82 extra items from 41
   explicitly included `.github` files. SPEC hidden traversal differs from Python
@@ -37,14 +37,14 @@ first500 equality. Both lanes exceed the requested 99% field target and meet the
   `symbol` entries. All other shared fields match.
 - No unmatched M2a category remains; no additional matching fix was necessary.
 
-### Knotgate: blocked, no substitute parity claim
+### Secondary repo: blocked, no substitute parity claim
 
-Requested oracle `/Users/iurii.medvedev/Work/knotgate/.code-diver/rust_catalog.jsonl`
+Requested oracle `<secondary-repo>/.code-diver/rust_catalog.jsonl`
 and its parent directory are absent; scanner config is unavailable. STATUS.md
 records a supplemental 1000-character-tokenized default scan and mtime eligibility
 counts using the requested 2026-10-04 cutoff. Those counts are not reference
 comparisons. Restore the reference/config and verify snapshot identity before
-claiming Knotgate parity; mtime alone is insufficient.
+claiming secondary-repo parity; mtime alone is insufficient.
 
 ### Golden provenance and scope
 
@@ -57,7 +57,7 @@ M1 generic results and acceptance gaps remain recorded in STATUS.md.
 
 ## M2b — Python and Rust, 2026-10-07
 
-Same existing Pier oracle and exact scanner config as above; its source revision
+Same existing medium-repo oracle and exact scanner config as above; its source revision
 is unpinned and freshness unknown. Current root HEAD does not establish oracle
 snapshot identity. Commands are in STATUS.md. Prior agent 5 evidence, not a new
 comparison run during this documentation pass:
@@ -98,7 +98,7 @@ excluded `tmp/`. Raw totals are not eligible-lane coverage or parity evidence.
 
 ### Rust evidence and outstanding acceptance
 
-Pier and IntelliJ references each contain **0 Rust records**; Pier built Rust
+Medium-repo and IntelliJ references each contain **0 Rust records**; medium-repo built Rust
 lane is also empty and exits 0. IntelliJ also has zero Python records. Empty-set
 comparison is not a real-world Rust parity measurement or a 100% field score.
 Rust validation is limited to a manually reference-derived **21-symbol golden,
@@ -114,7 +114,7 @@ goldens and cannot establish missing real-reference coverage. Obtain a nonempty
 pinned Rust oracle/config; confirm Python oracle freshness/snapshot identity and
 resolve hidden-file coverage acceptance. Verify broader Python SyntaxError,
 decorator `ast.unparse` and Unicode identifier cases (DECISIONS.md), and retain
-M1/Knotgate/other milestone blockers. **Not all SPEC gates are met.** No data or
+M1/secondary-repo/other milestone blockers. **Not all SPEC gates are met.** No data or
 build outputs are committed; this pass changes documentation only.
 
 ## M2c — JVM and C/C++, 2026-10-07

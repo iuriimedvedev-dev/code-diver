@@ -12,7 +12,7 @@ __all__ = ["__version__", "build_version"]
 # build_version), which also reports whether the tree had uncommitted changes
 # when a run was made - a version string that cannot say "dirty" makes a
 # benchmark result impossible to reproduce.
-__version__ = "0.6.5"
+__version__ = "1.0.0"
 
 
 def _git_describe(repo: Path) -> str | None:

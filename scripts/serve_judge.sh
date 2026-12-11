@@ -14,7 +14,7 @@ MODEL="${JUDGE_MODEL:-.code-diver/models/gemma-4-12b-it-qat-GGUF/gemma-4-12B-it-
 ALIAS="${JUDGE_ALIAS:-gemma-4-12B-it-qat-UD-Q4_K_XL}"
 PORT="${JUDGE_PORT:-8030}"
 CTX="${JUDGE_CTX:-32768}"
-LOG="${JUDGE_LOG:-/private/tmp/llama-server-${PORT}.log}"
+LOG="${JUDGE_LOG:-${TMPDIR:-/tmp}/llama-server-${PORT}.log}"
 
 if lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "port ${PORT} is already in use -- stop the existing server first" >&2

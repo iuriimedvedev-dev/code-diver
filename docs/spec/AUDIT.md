@@ -84,7 +84,7 @@ engine.
 | 13 | 🟠 High | 4.1 | Two incompatible trace systems (`"timestamp"` vs `"ts"`), neither uses stdlib `logging` | `tracing/trace_logger.py` vs `agent/direct_agent_logger.py` |
 | 14 | 🟠 High | R-1 | `_normalize` maps all tied/single scores to `1.0` — inflates graph seeds, breaks cross-query comparability | `strategies/hybrid_retrieval_strategy.py:164` |
 | 15 | 🟡 Med | R-5 | Weight profile `ROUTE_WORKFLOW` sums to 0.92 (not 1.0); no invariant enforces it — routes incomparable | `strategies/hybrid_query_router.py:92` |
-| 16 | 🟡 Med | R-4 | Per-query min-max on cosine scores destroys cross-query semantics; normalized twice | `strategies/hybrid_retrieval_strategy.py:79,127` |
+| 16 | 🟡 Med | R-4 | Per-query min-max on cosine scores degrades cross-query semantics; normalized twice | `strategies/hybrid_retrieval_strategy.py:79,127` |
 | 17 | 🟡 Med | R-7 | Non-standard BM25: title/path/metadata tokens doubled → distorted TF saturation | `strategies/hybrid_lexical_index.py:62` |
 | 18 | 🟡 Med | R-6 | Coverage = matches / `len(query.terms)` — penalizes long queries, ignores doc density | `strategies/hybrid_candidate_scorer.py:39` |
 | 19 | 🟡 Med | R-2 | Vector RRF channel includes `vector_score == 0` items — unearned contribution | `strategies/hybrid_retrieval_strategy.py:196` |

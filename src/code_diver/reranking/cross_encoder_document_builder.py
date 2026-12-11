@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import ssl
+import tempfile
 import threading
 import urllib.request
 from pathlib import Path
@@ -371,9 +372,14 @@ def _enhanced_file_document(
 
 # H-57: LLM-generated purpose blurb for CE document
 
-_LLM_PURPOSE_ENDPOINT = "https://litellm.labs.jb.gg/v1/chat/completions"
+_LLM_PURPOSE_ENDPOINT = (
+    os.environ.get("LITELLM_BASE_URL", "http://localhost:4000/v1").rstrip("/")
+    + "/chat/completions"
+)
 _LLM_PURPOSE_MODEL = "gpt-4o-mini"
-_PURPOSE_CACHE_FILE = "/tmp/llm_purposes_cache.json"
+_PURPOSE_CACHE_FILE = os.path.join(
+    tempfile.gettempdir(), "code_diver_llm_purposes_cache.json"
+)
 _PURPOSE_BATCH_SIZE = 5  # Files per LLM call
 
 

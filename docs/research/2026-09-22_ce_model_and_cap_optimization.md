@@ -92,11 +92,11 @@ To verify that the latency optimizations hold across different developer query t
 
 ---
 
-## 6. Full 1065 Dataset Head-to-Head Benchmark: code-diver vs jbcontext 0.9.14
+## 6. Full 1065 Dataset Head-to-Head Benchmark: code-diver vs Cloud Baseline
 
 Both `code-diver` profiles were sequentially evaluated against the entire 1065-case benchmark (`datasets/intellij_eval_1000.answer_sets.jsonl`) on the full `intellij-community` codebase (135,404 items) using `mlx-community/Qwen3-Reranker-0.6B-4bit` on Apple Silicon:
 
-| Metric | `jbcontext 0.9.14` (Cloud API) | `code-diver Baseline` (Cap 34, docs 850/2400) | `code-diver Optimized Fast` (`selective-strict`, Cap 24, docs 450/1200) | Baseline vs jbcontext | Optimized vs jbcontext |
+| Metric | `Cloud Baseline (Bi-Encoder)` | `code-diver Baseline` (Cap 34, docs 850/2400) | `code-diver Optimized Fast` (`selective-strict`, Cap 24, docs 450/1200) | Baseline vs Cloud Baseline | Optimized vs Cloud Baseline |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Cases** | 1065 | 1065 | 1065 | — | — |
 | **Hit@1** | 0.379 (37.9%) | **0.669 (66.9%)** | **0.669 (66.9%)** | **+29.0 pp** | **+29.0 pp** |
@@ -109,9 +109,9 @@ Both `code-diver` profiles were sequentially evaluated against the entire 1065-c
 | **p95 Latency** | 1448 ms | 2158 ms | **778 ms** | +710 ms (+49.0%) | **-670 ms (-46.3% / 1.9x faster)** |
 
 ### Critical Findings:
-1. **Beating Cloud jbcontext on Local Apple Silicon:**
-   - `code-diver Optimized Fast` runs **2.0x faster** than JetBrains Context (670 ms vs 1308 ms) and **1.9x faster** on p95 (778 ms vs 1448 ms).
-   - At the same time, it destroys `jbcontext` in accuracy: **+29.0 pp in Hit@1** (66.9% vs 37.9%) and **+13.1 pp in Hit@10** (76.8% vs 63.7%).
+1. **Outperforming Cloud Baseline on Local Apple Silicon:**
+   - `code-diver Optimized Fast` runs **2.0x faster** than the cloud baseline (670 ms vs 1308 ms) and **1.9x faster** on p95 (778 ms vs 1448 ms).
+   - At the same time, it significantly outperforms the baseline in accuracy: **+29.0 pp in Hit@1** (66.9% vs 37.9%) and **+13.1 pp in Hit@10** (76.8% vs 63.7%).
 2. **Efficiency of Optimization:**
    - Shifting from `Baseline` to `Optimized Fast` slashes latency by **58.3% (from 1607 ms down to 670 ms)** and p95 by **64.0% (from 2158 ms down to 778 ms)**.
    - The quality penalty is negligible: Hit@1 is **identical** (66.9%), MRR changes by only 0.003 (0.713 $\to$ 0.710), and Hit@10 changes by only 0.7 pp (77.5% $\to$ 76.8%).

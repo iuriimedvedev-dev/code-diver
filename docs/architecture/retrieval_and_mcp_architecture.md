@@ -1,6 +1,6 @@
 # Retrieval Engine & MCP Architecture
 
-This document details the architectural design, operating modes, and retrieval algorithms powering **Code Diver**. It covers the dual operating paradigms (external MCP tool vs. standalone agent), the **H-91a Champion Retrieval Pipeline** that outperforms single-pass cloud search engines like `jbcontext`, and the complete model fleet specification.
+This document details the architectural design, operating modes, and retrieval algorithms powering **Code Diver**. It covers the dual operating paradigms (external MCP tool vs. standalone agent), the **H-91a Multi-Stage Retrieval Pipeline** that significantly outperforms standard single-pass cloud retrievers, and the complete model fleet specification.
 
 ---
 
@@ -18,7 +18,7 @@ Code Diver is engineered around two distinct execution modes:
              v                                                               v
    +--------------------+                                         +--------------------+
    |       MODE A       |                                         |       MODE B       |
-   | MCP / knotgate     |                                         | Standalone CLI     |
+   | MCP / gRPC         |                                         | Standalone CLI     |
    | Service Mesh       |                                         | Autonomous Agent   |
    +--------------------+                                         +--------------------+
    | - Zero LLM hops    |                                         | - Local 4B LLM     |
@@ -30,9 +30,9 @@ Code Diver is engineered around two distinct execution modes:
 
 ---
 
-### Mode A: MCP / knotgate Service Mesh (Zero Intermediate LLM)
+### Mode A: MCP / gRPC Service Mesh (Zero Intermediate LLM)
 
-In **Mode A**, Code Diver functions strictly as a high-performance, deterministic retrieval and code-intelligence microservice. It is consumed by external frontier reasoning agents (such as **OpenCode**, **Claude Desktop**, **Cursor**, or Kubernetes agents connected via **knotgate** gRPC service mesh).
+In **Mode A**, Code Diver functions strictly as a high-performance, deterministic retrieval and code-intelligence microservice. It is consumed by external frontier reasoning agents (such as **OpenCode**, **Claude Desktop**, **Cursor**, or Kubernetes agents connected via a gRPC service mesh).
 
 #### Zero Intermediate LLM Principle
 When a frontier model (e.g., `gemini-2.5-pro`, `claude-3-7-sonnet`, `gpt-5`) invokes `code_diver_search`, **no intermediate LLM processes, rewrites, summarizes, or filters the data**.
@@ -45,7 +45,7 @@ When a frontier model (e.g., `gemini-2.5-pro`, `claude-3-7-sonnet`, `gpt-5`) inv
 ```
 +------------------------------------------------------------------------------------+
 |                               HOST AGENT RUNTIME                                   |
-|   (OpenCode CLI / Claude Desktop / Cursor IDE / knotgate Kubernetes Mesh)         |
+|   (OpenCode CLI / Claude Desktop / Cursor IDE / Kubernetes gRPC Service Mesh)      |
 |                                                                                    |
 |   Frontier Model Reasoning Loop (Claude-3.7-Sonnet / Gemini-2.5-Pro / GPT-5)       |
 +-----------------------------------------+------------------------------------------+
@@ -169,21 +169,21 @@ In **Mode B**, Code Diver operates as a self-contained autonomous agent. A local
 
 ### Comparison of Operating Modes
 
-| Feature | Mode A: MCP / knotgate Service Mesh | Mode B: Standalone Autonomous Agent |
+| Feature | Mode A: MCP / gRPC Service Mesh | Mode B: Standalone Autonomous Agent |
 | :--- | :--- | :--- |
 | **Primary Invoker** | External frontier agent (OpenCode, Claude, Cursor) | Terminal user via `code-diver chat` or `answer` |
 | **Reasoning Engine** | Frontier host model (Claude 3.7, Gemini 2.5, GPT-5) | Local 4B model (`Qwen3.5-4B`, `Gemma-4-e4b`) or LiteLLM |
 | **Intermediate LLM** | **None (Zero LLM)** | 1 local model loop for query planning & synthesis |
 | **Search Latency** | **Subsecond (~600–800 ms)** | 3.5–8.5 seconds (full closed-loop reasoning) |
 | **Output Type** | Structured JSON hits (`path`, `lines`, `score`) | Natural language markdown with verified citations |
-| **Transport** | MCP stdio, HTTP JSON-RPC 2.0, knotgate gRPC | Interactive TTY / CLI stdout |
+| **Transport** | MCP stdio, HTTP JSON-RPC 2.0, gRPC MCPService | Interactive TTY / CLI stdout |
 | **Best For** | Daily IDE coding, multi-agent mesh, automated CI | Air-gapped offline investigation, self-contained terminal RAG |
 
 ---
 
-## 2. The H-91a Champion Retrieval Pipeline (How We Beat `jbcontext`)
+## 2. Multi-Stage Hybrid Pipeline Design
 
-### Benchmark Overview: `code-diver` vs. `jbcontext 0.9.14`
+### Benchmark Overview: `code-diver` vs. `Cloud Baseline (Bi-Encoder)`
 
 Evaluated on the full IntelliJ Community codebase (135,404 files, commit `c6143439a2a4`) across 1,065 ground-truth query answer sets (`datasets/intellij_eval_1000.answer_sets.jsonl`):
 
@@ -192,20 +192,20 @@ Evaluated on the full IntelliJ Community codebase (135,404 files, commit `c61434
 |                 IntelliJ Community Benchmark (1,065 Cases)                         |
 |                                                                                    |
 |   File Hit@1:                                                                      |
-|     code-diver H-91a  [==================================] 66.9%  (+29.0 pp)       |
-|     jbcontext 0.9.14  [====================] 37.9%                                 |
+|     code-diver H-91a         [==================================] 66.9% (+29.0 pp) |
+|     Cloud Baseline (Bi-Enc)  [====================] 37.9%                          |
 |                                                                                    |
 |   File Hit@10:                                                                     |
-|     code-diver H-91a  [========================================] 76.8%  (+13.1 pp)  |
-|     jbcontext 0.9.14  [=================================] 63.7%                    |
+|     code-diver H-91a         [==================================] 76.8% (+13.1 pp) |
+|     Cloud Baseline (Bi-Enc)  [============================] 63.7%                  |
 |                                                                                    |
 |   File MRR@10:                                                                     |
-|     code-diver H-91a  [====================================] 0.710  (+24.3 pp)     |
-|     jbcontext 0.9.14  [=======================] 0.467                              |
+|     code-diver H-91a         [====================================] 0.710 (+24.3 pp)|
+|     Cloud Baseline (Bi-Enc)  [=======================] 0.467                       |
 |                                                                                    |
 |   WHERE-78 Query Subset (Hard Structural Navigation):                              |
-|     code-diver H-91a Hit@10: 87.2% (+21.8 pp over jbcontext 65.4%)                |
-|     code-diver H-91a MRR@10: 0.707 (+32.1 pp over jbcontext 0.386)                |
+|     code-diver H-91a Hit@10: 87.2% (+21.8 pp over Cloud Baseline 65.4%)            |
+|     code-diver H-91a MRR@10: 0.707 (+32.1 pp over Cloud Baseline 0.386)            |
 +------------------------------------------------------------------------------------+
 ```
 
@@ -299,25 +299,25 @@ The H-91a pipeline is structured as an asymmetric, multi-stage funnel designed t
 
 ---
 
-### Why the 4-Stage Cascade Outperforms Single-Pass Cloud Search (`jbcontext`)
+### Comparing Multi-Stage Cascades to Single-Pass Cloud Retrievers
 
-`jbcontext 0.9.14` relies on a **single-pass bi-encoder cloud architecture**: it projects the query into a shared vector space and computes cosine similarity against pre-computed file chunks stored in JetBrains Cloud servers. While simple and low-overhead for the client, it suffers from systematic failure modes that H-91a eliminates:
+Standard single-pass retrievers rely on a **single-pass bi-encoder cloud architecture**: they project queries into a shared vector space and compute cosine similarity against pre-computed file chunks stored on remote servers via cloud search APIs. While simple and low-overhead for thin clients, single-pass bi-encoder architectures exhibit known structural retrieval limitations that multi-stage cascades resolve:
 
 #### 1. Resolution of the Bi-Encoder Vocabulary Mismatch
-- **Single-Pass Cloud Flaw**: Bi-encoders compute independent representations: $sim(q, d) = \langle E(q), E(d) \rangle$. They frequently miss exact identifier tokens, internal error codes, and camelCase method names (e.g., `renameProcessor`, `PsiElementRenameHandler`) because the embeddings blend them into general semantic neighborhoods.
-- **H-91a Solution**: Stage 1 combines dense embeddings with an exact BM25 index and AST symbol lookup (weighted fusion: 42% vector, 26% BM25, 12% path, 20% symbols). This guarantees that candidates matching exact identifier strings enter the top pool even if vector similarity is weak.
+- **Single-Pass Limitation**: Bi-encoders compute independent representations: $sim(q, d) = \langle E(q), E(d) \rangle$. They frequently miss exact identifier tokens, internal error codes, and camelCase method names (e.g., `renameProcessor`, `PsiElementRenameHandler`) because the embeddings blend them into general semantic neighborhoods.
+- **Multi-Stage Cascade Solution**: Stage 1 combines dense embeddings with an exact BM25 index and AST symbol lookup (weighted fusion: 42% vector, 26% BM25, 12% path, 20% symbols). This guarantees that candidates matching exact identifier strings enter the top pool even if vector similarity is weak.
 
 #### 2. Deep Full-Attention Cross-Encoding (Stage 2 & 3)
-- **Single-Pass Cloud Flaw**: Single-pass cloud engines cannot afford full cross-attention between queries and thousands of repository files due to $O(N \cdot L^2)$ compute costs. They must rely entirely on bi-encoder dot products.
-- **H-91a Solution**: H-91a uses `Qwen3-Reranker-0.6B` as a true cross-encoder. The query and candidate code attend to each other across all attention heads. This captures structural dependencies, parameter order, and conditional logic that bi-encoders erase.
+- **Single-Pass Limitation**: Single-pass cloud engines cannot afford full cross-attention between queries and thousands of repository files due to $O(N \cdot L^2)$ compute costs. They must rely entirely on bi-encoder dot products.
+- **Multi-Stage Cascade Solution**: Stage 2 and 3 use `Qwen3-Reranker-0.6B` as a true cross-encoder. The query and candidate code attend to each other across all attention heads. This captures structural dependencies, parameter order, and conditional logic that bi-encoders erase.
 
 #### 3. Selective Context Expansion (Two-Pass Economy)
-- **Single-Pass Cloud Flaw**: Cloud engines enforce strict snippet truncation (typically 500–800 characters) across all documents to control bandwidth and latency. If the crucial implementation detail resides on line 120 of a class, the cloud index misses it.
-- **H-91a Solution**: Stage 2 filters the top 34 candidates using a lean 850-character window. If a candidate receives a confident score ($\ge 0.3$), it passes through without additional cost. Only ambiguous candidates ($< 0.3$) trigger the Stage 3 selective second pass, which dynamically expands their text to 2,400 characters. This delivers high-recall deep inspection without paying the latency penalty on every candidate.
+- **Single-Pass Limitation**: Cloud engines enforce strict snippet truncation (typically 500–800 characters) across all documents to control bandwidth and latency. If the crucial implementation detail resides on line 120 of a class, fixed snippet indexing misses it.
+- **Multi-Stage Cascade Solution**: Stage 2 filters the top 34 candidates using a lean 850-character window. If a candidate receives a confident score ($\ge 0.3$), it passes through without additional cost. Only ambiguous candidates ($< 0.3$) trigger the Stage 3 selective second pass, which dynamically expands their text to 2,400 characters. This delivers high-recall deep inspection without paying the latency penalty on every candidate.
 
 #### 4. GBDT Meta-Ranker with Graph Hub Priors (Stage 4)
-- **Single-Pass Cloud Flaw**: Cloud retrievers frequently suffer from "utility file pollution"—generic helper files, test fixtures, or mocks that happen to contain high keyword density outrank the true architectural entry points.
-- **H-91a Solution**: The LightGBM LambdaRank model synthesizes 16 heterogeneous signals simultaneously. It learns non-linear interactions: for example, if `is_test_path` is 1, the candidate requires a substantially higher `ce_score` to displace a production class. Furthermore, the `fan_in_prior` (derived from AST import and call graphs) injects topological importance, boosting central dispatchers over leaf utilities.
+- **Single-Pass Limitation**: Pure semantic retrievers frequently suffer from "utility file pollution"—generic helper files, test fixtures, or mocks that happen to contain high keyword density outrank the true architectural entry points.
+- **Multi-Stage Cascade Solution**: The LightGBM LambdaRank model synthesizes 16 heterogeneous signals simultaneously. It learns non-linear interactions: for example, if `is_test_path` is 1, the candidate requires a substantially higher `ce_score` to displace a production class. Furthermore, the `fan_in_prior` (derived from AST import and call graphs) injects topological importance, boosting central dispatchers over leaf utilities.
 
 ---
 
@@ -338,12 +338,12 @@ The table below summarizes all models utilized across Code Diver for both retrie
 
 ## 4. Configuration & Deployment Blueprint
 
-### Mode A: Serving MCP & knotgate Service Mesh
+### Mode A: Serving MCP & gRPC Service Mesh
 
-Run Code Diver as a unified microservice exposing both JSON-RPC MCP and knotgate gRPC:
+Run Code Diver as a unified microservice exposing both JSON-RPC MCP and gRPC MCP:
 
 ```bash
-# Launch unified server: HTTP MCP on 8000, knotgate gRPC MCP on 50051
+# Launch unified server: HTTP MCP on 8000, gRPC MCP on 50051
 code-diver serve \
   --config configs/intellij/intellij-h91a-meta-ranker.yml \
   --host 0.0.0.0 \

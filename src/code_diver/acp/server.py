@@ -15,6 +15,7 @@ import traceback
 from typing import Any, Callable
 import uuid
 
+from .. import build_version
 from ..config import ConfigLoader
 from ..inspection.grep_service import GrepService
 from ..inspection.info_service import InfoService
@@ -86,7 +87,7 @@ class AcpServer:
             "agentInfo": {
                 "name": "code-diver",
                 "title": "Code Diver Exploration Agent",
-                "version": "0.4.5",
+                "version": build_version(),
             },
             "authMethods": [],
         }

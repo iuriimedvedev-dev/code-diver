@@ -341,6 +341,7 @@ struct RerankState {
 async fn prepare_candidates(
     ctx: &SearchContext,
     query: &str,
+    scopes: &[String],
 ) -> Result<(Vec<Candidate>, SearchTimings, Vec<String>, RerankState), String> {
     let start = Instant::now();
     let mut timings = SearchTimings::default();
@@ -418,14 +419,13 @@ async fn prepare_candidates(
     // Step 3b: admit BM25-only candidates (Python HybridRetrievalStrategy parity:
     // lexical_candidates merged into scores up to lexical_candidate_limit).
     // Scopes are passed so in-scope lexical candidates are admitted first.
-    let scopes = detect_scopes_for_query(query);
     admit_lexical_candidates(
         &mut candidates,
         &bm25_normalized,
         &ctx.catalog,
         &query_terms,
         ctx.config.lexical_candidate_limit,
-        &scopes,
+        scopes,
     );
 
     // Also compute path/symbol/symbol_match scores from separate coverage (Python champion parity)
@@ -468,7 +468,7 @@ async fn prepare_candidates(
             &seed_scores,
             ctx.config.graph_depth,
             ctx.config.graph_decay,
-            140,
+            ctx.config.seed_limit,
             ctx.config.graph_neighbor_limit,
         )
     } else {
@@ -656,9 +656,16 @@ pub async fn search_with_options(
 ) -> Result<(SearchResponse, SearchTimings), String> {
     validate_search_options(&ctx.config, options)?;
     let (_, notice) = prepare_embedding_query(&ctx.config, query)?;
+    let mut scopes = detect_scopes_for_query(query);
+    if let Some(prefix) = options.path_prefix.as_deref() {
+        let prefix = prefix.trim().trim_end_matches('/');
+        if !prefix.is_empty() && !scopes.iter().any(|scope| scope == prefix) {
+            scopes.push(prefix.to_string());
+        }
+    }
     let start = Instant::now();
     let (mut rerank_candidates, mut timings, mut notices, rerank) =
-        prepare_candidates(ctx, query).await?;
+        prepare_candidates(ctx, query, &scopes).await?;
     notices.extend(notice);
     if ctx.meta_ranker.is_none() {
         notices.push("Meta-ranker unavailable; using CE/fused ranking".into());
@@ -691,13 +698,7 @@ pub async fn search_with_options(
     timings.total_ms = start.elapsed().as_secs_f64() * 1000.0;
 
     // Apply scope preference: in-scope candidates rank above out-of-scope ones
-    let mut all_scopes = detect_scopes_for_query(query);
-    if let Some(ref prefix) = options.path_prefix
-        && !all_scopes.contains(prefix)
-    {
-        all_scopes.push(prefix.clone());
-    }
-    apply_scope_preference(&mut rerank_candidates, &all_scopes);
+    apply_scope_preference(&mut rerank_candidates, &scopes);
 
     // Build final results
     let ce_available = rerank.applied;
@@ -1239,7 +1240,8 @@ async fn dump_features_single(
     expected_set: &HashSet<String>,
 ) -> Result<usize, String> {
     let start = Instant::now();
-    let (rerank_candidates, _, notices, _) = prepare_candidates(ctx, query).await?;
+    let (rerank_candidates, _, notices, _) =
+        prepare_candidates(ctx, query, &detect_scopes_for_query(query)).await?;
     if !notices.is_empty() {
         return Err(notices.join("; "));
     }

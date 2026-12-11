@@ -11,7 +11,7 @@ Evaluates on the 20 RepoQA queries (10 from psf/black, 10 from google/gson):
    - Line Overlap / Hit (exact target function)
    - Latency (inference time and total closed-loop time)
 5. Saves results to .benchmarks/repoqa/agent_gpt56_luna_results.json
-6. Produces comparison against raw vector search, Gemma-4-E4B, and jbcontext.
+6. Produces comparison against raw vector search, Gemma-4-E4B, and Cloud Baseline.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ from scripts.benchmark_repoqa import dedupe_files, index_repo, intervals_overlap
 DEFAULT_DATASET = Path("artifacts/repoqa/repoqa.json.gz")
 DEFAULT_BENCHMARKS_DIR = Path(".benchmarks/repoqa")
 DEFAULT_OUTPUT = Path(".benchmarks/repoqa/agent_gpt56_luna_results.json")
-DEFAULT_ENDPOINT = "https://litellm.labs.jb.gg/v1/chat/completions"
+DEFAULT_ENDPOINT = os.environ.get("LITELLM_BASE_URL", "http://localhost:4000/v1").rstrip("/") + "/chat/completions"
 DEFAULT_MODEL = "gpt-5.6-luna"
 DEFAULT_MAX_INSPECT_FILES = 8
 DEFAULT_MAX_SYMBOLS_PER_FILE = 120
@@ -738,10 +738,10 @@ def print_comparison_report(report: dict[str, Any]) -> None:
         )
     )
 
-    # Baseline 2: JetBrains Context
+    # Baseline 2: Cloud Baseline
     print(
         fmt.format(
-            "JetBrains Context (jbcontext)",
+            "Cloud Baseline",
             "20",
             "100.0%",
             "100.0%",

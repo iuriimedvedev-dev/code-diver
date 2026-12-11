@@ -1,5 +1,5 @@
 # Per-project application config. The ONLY difference from
-# base/configmap.yaml is `storage.qdrant.collection: code_diver_cortex`.
+# base/configmap.yaml is `storage.qdrant.collection: code_diver_myproject`.
 # Keep the rest in sync when the base changes.
 apiVersion: v1
 kind: ConfigMap
@@ -15,7 +15,7 @@ data:
       qdrant:
         url: http://qdrant.qdrant.svc.cluster.local:6333
         # PER-PROJECT collection: never share it with the default project.
-        collection: code_diver_cortex
+        collection: code_diver_myproject
         api_key_env: QDRANT_API_KEY
         batch_size: 128
 

@@ -24,7 +24,7 @@ jobs:
             runner: ubuntu-22.04
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -47,13 +47,21 @@ jobs:
       - name: Package and checksum
         env:
           TARGET: ${{ matrix.target }}
+          COPYFILE_DISABLE: "1"
         run: |
           set -eu
           mkdir -p dist
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' 0
           binary="native/code_diver_search_bin/target/$TARGET/release/code-diver"
           # Cross-built ELF binaries cannot be stripped by the host's strip.
+          cp "$binary" "$stage/code-diver"
+          chmod 755 "$stage/code-diver"
+          mkdir -p "$stage/ce_meta_ranker"
+          cp artifacts/ce_meta_ranker/ce_meta_ranker.lgb.txt "$stage/ce_meta_ranker/ce_meta_ranker.lgb.txt"
+          cp artifacts/ce_meta_ranker/ranker.json "$stage/ce_meta_ranker/ranker.json"
           asset="code-diver-$TARGET.tar.gz"
-          tar -czf "dist/$asset" -C "$(dirname "$binary")" code-diver
+          tar -czf "dist/$asset" -C "$stage" code-diver ce_meta_ranker
           cd dist
           if command -v sha256sum >/dev/null 2>&1; then
             sha256sum "$asset" > "$asset.sha256"
@@ -73,11 +81,20 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
           merge-multiple: true
           path: dist
+      - name: Package standalone meta-ranker model
+        run: |
+          set -eu
+          cp artifacts/ce_meta_ranker/ce_meta_ranker.lgb.txt dist/ce_meta_ranker.lgb.txt
+          (
+            cd dist
+            sha256sum ce_meta_ranker.lgb.txt > ce_meta_ranker.lgb.txt.sha256
+          )
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*

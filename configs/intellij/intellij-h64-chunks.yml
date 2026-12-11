@@ -1,9 +1,9 @@
 # NEW COLLECTION REQUIRED: symbol_chunk_chunks adds a whole new index kind, so the H-66b
 # collection cannot be reused and a fresh one must be built at index time.
 #
-# H-64 chunk-level indexing: H-66b already beats the jbcontext reference on MRR, and the whole
+# H-64 chunk-level indexing: H-66b already beats the cloud baseline reference on MRR, and the whole
 # remaining gap is candidate recall -- the gold file exists but drowns inside a big file's single
-# summary vector (ActionManagerImpl surfaced only at depth 125). jbcontext searches method/class
+# summary vector (ActionManagerImpl surfaced only at depth 125). The cloud baseline searches method/class
 # chunks rather than whole files, so this config emits one extra dense point per top-level type
 # and per public callable of every file over ~200 LOC, using the same compact-budget text style.
 # `item.path` stays the full file path, so retrieval, dedup and path scoring remain file-level.

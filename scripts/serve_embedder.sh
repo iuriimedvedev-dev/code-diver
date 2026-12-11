@@ -21,13 +21,11 @@ VENV="${EMBEDDER_VENV:-.venv-vllm-metal-official}"
 MODEL="${EMBEDDER_MODEL:-mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ}"
 PORT="${EMBEDDER_PORT:-8001}"
 MAX_LEN="${EMBEDDER_MAX_MODEL_LEN:-512}"
-LOG="${EMBEDDER_LOG:-/private/tmp/vllm-embedder-${PORT}.log}"
+LOG="${EMBEDDER_LOG:-${TMPDIR:-/tmp}/vllm-embedder-${PORT}.log}"
 
-# Pin the rendezvous address to loopback. vllm otherwise picks the first non-loopback address,
-# which on this machine is the Cloudflare WARP interface (100.96.5.x, reverse-resolving to
-# connectivity-check.warp-svc). The gloo store then tries to bind/connect there and hangs
-# forever in `parallel_state` -- the server never reaches the point of listening on the port,
-# so the failure looks like "the embedder just never came up". One worker, all on loopback.
+# Pin the rendezvous address to loopback. vllm otherwise picks the first non-loopback address
+# (e.g., a VPN or virtual tunnel interface), causing the gloo store to hang in `parallel_state`
+# before listening on the port. One worker, all on loopback.
 export VLLM_HOST_IP="${VLLM_HOST_IP:-127.0.0.1}"
 export GLOO_SOCKET_IFNAME="${GLOO_SOCKET_IFNAME:-lo0}"
 export VLLM_METAL_MEMORY_FRACTION="${VLLM_METAL_MEMORY_FRACTION:-0.3}"

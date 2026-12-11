@@ -4,7 +4,7 @@ Status: branch handoff, **not a joined R1–R4 final report**. Parent must join 
 
 ## Reproduction and evidence
 
-Working directory: `/Users/iurii.medvedev/Work/code-diver`.
+Working directory: `<repo-root>`.
 
 ```sh
 uv run --no-sync pytest -q tests/test_research_latency_independence.py

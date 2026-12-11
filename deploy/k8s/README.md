@@ -1,7 +1,7 @@
 # code-diver on Kubernetes
 
 Kustomize bundle for the native MCP Streamable HTTP server
-(`code-diver serve`, TLS + OAuth 2.1 in `feat/http-mcp-oauth`).
+(`code-diver serve`, with optional TLS and OAuth 2.1).
 
 Topology, in one sentence: **one** `code-diver serve` process per project
 behind a ClusterIP Service, TLS-terminated at ingress-nginx in the work
@@ -55,13 +55,13 @@ client ──https──> ingress-nginx ──http──> Service:8080 ──> P
 
 ```bash
 # from the repo root; the repo Dockerfile already installs the console script
-docker build -t code-diver:0.6.5 .
-docker tag  code-diver:0.6.5 registry.local/code-diver:0.6.5
-docker push registry.local/code-diver:0.6.5
+docker build -t code-diver:1.0.0 .
+docker tag  code-diver:1.0.0 registry.local/code-diver:1.0.0
+docker push registry.local/code-diver:1.0.0
 
 # work registry
-docker tag  code-diver:0.6.5 registry.work.example/code-diver/code-diver:0.6.5
-docker push registry.work.example/code-diver/code-diver:0.6.5
+docker tag  code-diver:1.0.0 registry.work.example/code-diver/code-diver:1.0.0
+docker push registry.work.example/code-diver/code-diver:1.0.0
 ```
 
 The tag is consumed by the `images:` entry of each overlay — that is knob 4.
@@ -218,7 +218,7 @@ slots; when `-t` already equals the CPU limit, add CPU or a second embedder.
 | Exposure | ClusterIP only, plain HTTP, no Ingress | ingress-nginx + TLS |
 | TLS | none (app plain HTTP) | ingress terminates TLS (W1, default) or app TLS + passthrough (W2) |
 | StorageClass | `local-path` | `fast-ssd` (placeholder) |
-| Registry | `registry.local/code-diver:0.6.5` | `registry.work.example/...` + pull secret |
+| Registry | `registry.local/code-diver:1.0.0` | `registry.work.example/...` + pull secret |
 | Secrets | **none required** | `code-diver-oauth`, plus TLS (unless cert-manager) |
 | Embedder | external URL (or optional in-cluster component) | external URL **or** in-cluster component (opt-in) |
 | Resources | 0.5 CPU / 1 Gi request | 1 CPU / 2 Gi request |
@@ -259,7 +259,7 @@ is not meant to change per cluster.
 sed -i 's#registry.local/code-diver#registry.home.lan/code-diver#' deploy/k8s/overlays/local/kustomization.yaml
 sed -i 's/local-path/my-storage-class/' deploy/k8s/overlays/local/pvc.patch.yaml
 # kind/minikube with no registry: use newName: code-diver (no host) and
-# `kind load docker-image code-diver:0.6.5`; base is IfNotPresent.
+# `kind load docker-image code-diver:1.0.0`; base is IfNotPresent.
 
 # 2. make sure Qdrant is reachable (external) or apply the optional one once
 kubectl apply -f deploy/k8s/qdrant-statefulset.yaml   # skip if you have Qdrant
@@ -509,12 +509,12 @@ env var. Reasons:
 * a second process in the same process group would still share one
   `SearchRuntime`, so the env-var variant would need app changes.
 
-Use `overlays/project-example` as the template; it adds `namePrefix: cortex-`
-and `namespace: cortex-code-diver`, so all objects (including the Namespace)
+Use `overlays/project-example` as the template; it adds `namePrefix: myproject-`
+and `namespace: myproject-code-diver`, so all objects (including the Namespace)
 are isolated. Give it a distinct host, collection and `code-diver-oauth`
 secret. Secrets are namespaced but not part of the bundle, so their names are
 not prefixed: create `code-diver-oauth`, `code-diver-qdrant` and
-`registry-credentials` again inside `cortex-code-diver`.
+`registry-credentials` again inside `myproject-code-diver`.
 
 ## Scaling
 

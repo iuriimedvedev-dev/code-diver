@@ -1,5 +1,5 @@
-# H-91a profile for Pier codebase
-# Mirrors the Python config at .code-diver/code-diver-pier.yml
+# H-91a profile for a medium-sized repository
+# Mirrors the equivalent Python search configuration
 
 [search]
 candidate_limit = 64

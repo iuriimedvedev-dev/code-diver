@@ -12,7 +12,6 @@ class EmbeddingProviderId(StrEnum):
     VERTEX = "vertex"
     LITELLM = "litellm"
     LOCAL = "local"
-    JBCENTRAL = "jbcentral"
 
 
 class GenerationProviderId(StrEnum):
@@ -25,7 +24,6 @@ class GenerationProviderId(StrEnum):
     OPENAI_COMPATIBLE = "openai_compatible"
     LITELLM = "litellm"
     LOCAL = "local"
-    JBCENTRAL = "jbcentral"
 
 
 class VectorStoreProviderId(StrEnum):

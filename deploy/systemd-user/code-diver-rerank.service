@@ -1,9 +1,9 @@
 [Unit]
-Description=code-diver local reranker (Qwen3-Reranker-0.6B, llama.cpp Vulkan on 780M iGPU)
+Description=code-diver local reranker (Qwen3-Reranker-0.6B, llama.cpp Vulkan)
 [Service]
-ExecStart=/home/angkira/llama.cpp/build-vk/bin/llama-server -m /home/angkira/.local/share/code-diver/models/qwen3-reranker-0.6b-q8_0.gguf --alias Qwen3-Reranker-0.6B --embedding --reranking --pooling rank --host 127.0.0.1 --port 8792 -c 8192 -b 2048 -ub 2048 -np 2 --no-webui --device Vulkan0 -ngl 99
-# Pin the Vulkan device to the 780M iGPU (index 0 in RADV enumeration) so the
-# daemon can never land on the training R9700 after a reorder.
+ExecStart=%h/llama.cpp/build-vk/bin/llama-server -m %h/.local/share/code-diver/models/qwen3-reranker-0.6b-q8_0.gguf --alias Qwen3-Reranker-0.6B --embedding --reranking --pooling rank --host 127.0.0.1 --port 8792 -c 8192 -b 2048 -ub 2048 -np 2 --no-webui --device Vulkan0 -ngl 99
+# Pin the Vulkan device to index 0 (adjust for your host if you have multiple GPUs
+# and want to keep the reranker off a primary/discrete GPU).
 Environment=GGML_VK_VISIBLE_DEVICES=0
 Restart=on-failure
 RestartSec=5

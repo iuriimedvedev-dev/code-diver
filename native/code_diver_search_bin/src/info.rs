@@ -53,45 +53,48 @@ pub async fn collect_info_with_client(
     qdrant_collection: &str,
     client: &reqwest::Client,
 ) -> NativeInfo {
-    let mut catalog_items = 0;
-    let mut catalog_size_bytes = 0;
-    if let Some(p) = catalog_path {
-        let path = Path::new(p);
-        if let Ok(meta) = path.metadata() {
-            catalog_size_bytes = meta.len();
-        }
-        if let Ok(file) = std::fs::File::open(path) {
-            catalog_items = BufReader::new(file)
-                .lines()
-                .map_while(Result::ok)
-                .filter(|l| !l.trim().is_empty())
-                .count();
-        }
-    }
-
-    let mut graph_nodes = 0;
-    let mut graph_size_bytes = 0;
-    if let Some(p) = graph_path {
-        let path = Path::new(p);
-        if let Ok(meta) = path.metadata() {
-            graph_size_bytes = meta.len();
-        }
-        if let Ok(file) = std::fs::File::open(path) {
-            graph_nodes = BufReader::new(file)
-                .lines()
-                .map_while(Result::ok)
-                .filter(|l| !l.trim().is_empty())
-                .count();
-        }
-    }
-
-    let mut model_size_bytes = 0;
-    if let Some(p) = model_path {
-        let path = Path::new(p);
-        if let Ok(meta) = path.metadata() {
-            model_size_bytes = meta.len();
-        }
-    }
+    // Filesystem scans can be slow; keep them off the tokio worker threads.
+    let (catalog_items, catalog_size_bytes, graph_nodes, graph_size_bytes, model_size_bytes) = {
+        let (catalog, graph, model) = (
+            catalog_path.map(str::to_owned),
+            graph_path.map(str::to_owned),
+            model_path.map(str::to_owned),
+        );
+        tokio::task::spawn_blocking(move || {
+            let line_count = |p: &str| {
+                let path = Path::new(p);
+                let size = path.metadata().map(|meta| meta.len()).unwrap_or(0);
+                let items = std::fs::File::open(path)
+                    .map(|file| {
+                        BufReader::new(file)
+                            .lines()
+                            .map_while(Result::ok)
+                            .filter(|l| !l.trim().is_empty())
+                            .count()
+                    })
+                    .unwrap_or(0);
+                (items, size)
+            };
+            let (catalog_items, catalog_size_bytes) =
+                catalog.as_deref().map(line_count).unwrap_or((0, 0));
+            let (graph_nodes, graph_size_bytes) =
+                graph.as_deref().map(line_count).unwrap_or((0, 0));
+            let model_size_bytes = model
+                .as_deref()
+                .and_then(|p| Path::new(p).metadata().ok())
+                .map(|meta| meta.len())
+                .unwrap_or(0);
+            (
+                catalog_items,
+                catalog_size_bytes,
+                graph_nodes,
+                graph_size_bytes,
+                model_size_bytes,
+            )
+        })
+        .await
+        .unwrap_or((0, 0, 0, 0, 0))
+    };
 
     let qdrant_check = client.get(qdrant_url).send().await;
     let qdrant_status = match qdrant_check {

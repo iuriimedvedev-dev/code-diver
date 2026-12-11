@@ -12,7 +12,7 @@ def test_mcp_server_tools_registered() -> None:
     assert "code_diver_search" in tool_names
     assert "code_diver_info" in tool_names
     assert "code_diver_read" in tool_names
-    assert "code_diver_grep" in tool_names
+    assert "code_diver_grep" not in tool_names
     assert "code_diver_symbols" in tool_names
     assert "code_diver_tree" in tool_names
     assert "code_diver_submit_agent_search" in tool_names

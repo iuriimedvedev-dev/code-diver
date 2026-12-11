@@ -319,6 +319,10 @@ pub struct SearchArgs {
     #[arg(short, long, default_value = "10")]
     pub limit: usize,
 
+    /// Restrict search ranking to a repository-relative path prefix (e.g. `src/mcp`)
+    #[arg(long)]
+    pub path_prefix: Option<String>,
+
     /// Path to catalog JSONL file (defaults to ./artifacts/rust_catalog.jsonl or /tmp/rust_catalog.jsonl)
     #[arg(short = 'c', long)]
     pub catalog: Option<String>,
@@ -520,6 +524,16 @@ impl SearchArgs {
     pub fn resolved_query(&self) -> Option<String> {
         self.query.clone().or_else(|| self.query_pos.clone())
     }
+
+    pub fn normalized_path_prefix(&self) -> Option<String> {
+        normalize_path_prefix(self.path_prefix.as_deref())
+    }
+}
+
+fn normalize_path_prefix(raw: Option<&str>) -> Option<String> {
+    raw.map(|p| p.trim().trim_end_matches('/'))
+        .filter(|p| !p.is_empty())
+        .map(ToOwned::to_owned)
 }
 
 pub type Args = SearchArgs;
@@ -921,6 +935,7 @@ pub(crate) fn configured_candidate_limit(args: &SearchArgs) -> Result<usize, Str
         .clone()
         .or_else(|| std::env::var_os("CODE_DIVER_CONFIG").map(PathBuf::from));
     let remote = indexing::remote_config(path.as_deref())?;
+    let default_limit = crate::types::DEFAULT_CANDIDATE_LIMIT.to_string();
     let value = indexing::setting(
         args.candidate_limit
             .as_ref()
@@ -929,7 +944,7 @@ pub(crate) fn configured_candidate_limit(args: &SearchArgs) -> Result<usize, Str
         "CANDIDATE_LIMIT",
         None,
         &remote["search"]["candidate_limit"],
-        profile_default.as_deref().unwrap_or("34"),
+        profile_default.as_deref().unwrap_or(&default_limit),
     );
     let limit = value
         .parse::<usize>()
@@ -1976,6 +1991,23 @@ fn build_search_config_default(
         }
     }
 
+    // Explicit CLI/env flags always take precedence over profile defaults applied above.
+    if args.candidate_limit.is_some() || std::env::var_os("CODE_DIVER_CANDIDATE_LIMIT").is_some() {
+        config.candidate_limit = candidate_limit;
+    }
+    if args.preset.is_some()
+        || args.second_pass_cap.is_some()
+        || args.second_pass_floor.is_some()
+        || args.second_pass_disable
+    {
+        config.second_pass_enabled = second_pass_enabled;
+        config.second_pass_score_floor = second_pass_score_floor;
+        config.second_pass_candidate_cap = second_pass_candidate_cap;
+    }
+    if !args.qdrant_collection.is_empty() {
+        config.qdrant_collection = args.qdrant_collection.clone();
+    }
+
     Ok((config, root_path))
 }
 
@@ -2252,10 +2284,10 @@ async fn run_search_cli(args: SearchArgs) -> Result<(), String> {
     } else if let Some(bench_file) = args.bench {
         run_benchmark(&ctx, &bench_file, args.bench_n).await?;
     } else if let Some(q) = query {
-        run_single(&ctx, &q, args.limit).await?;
+        run_single(&ctx, &q, args.limit, args.path_prefix.as_deref()).await?;
     } else {
         // Interactive mode: read queries from stdin
-        run_interactive(&ctx, args.limit).await?;
+        run_interactive(&ctx, args.limit, args.path_prefix.as_deref()).await?;
     }
 
     Ok(())
@@ -2428,6 +2460,7 @@ async fn run_single(
     ctx: &pipeline::SearchContext,
     query: &str,
     limit: usize,
+    path_prefix: Option<&str>,
 ) -> Result<(), String> {
     eprintln!("Searching for: {}", query);
     let start = Instant::now();
@@ -2437,7 +2470,7 @@ async fn run_single(
         &types::SearchOptions {
             limit,
             preview_chars: 0,
-            path_prefix: None,
+            path_prefix: normalize_path_prefix(path_prefix),
         },
     )
     .await?;
@@ -2478,7 +2511,11 @@ async fn run_single(
     Ok(())
 }
 
-async fn run_interactive(ctx: &pipeline::SearchContext, limit: usize) -> Result<(), String> {
+async fn run_interactive(
+    ctx: &pipeline::SearchContext,
+    limit: usize,
+    path_prefix: Option<&str>,
+) -> Result<(), String> {
     eprintln!("Entering interactive mode. Type queries (one per line), Ctrl+D to exit.");
     let mut line = String::new();
     loop {
@@ -2495,7 +2532,7 @@ async fn run_interactive(ctx: &pipeline::SearchContext, limit: usize) -> Result<
         if query.is_empty() {
             continue;
         }
-        run_single(ctx, query, limit).await?;
+        run_single(ctx, query, limit, path_prefix).await?;
     }
     Ok(())
 }
@@ -3009,6 +3046,45 @@ mod cli_tests {
         match cli.command {
             Some(Commands::Search(args)) => {
                 assert_eq!(args.resolved_query(), Some("test_query".to_string()));
+                assert_eq!(args.path_prefix, None);
+            }
+            _ => panic!("Expected Search subcommand"),
+        }
+    }
+
+    #[test]
+    fn test_subcommand_search_path_prefix() {
+        let cli = Cli::try_parse_from(["code-diver", "search", "foo", "--path-prefix", "src/mcp"])
+            .unwrap();
+        match cli.command {
+            Some(Commands::Search(args)) => {
+                assert_eq!(args.resolved_query(), Some("foo".to_string()));
+                assert_eq!(args.path_prefix.as_deref(), Some("src/mcp"));
+                assert_eq!(args.normalized_path_prefix().as_deref(), Some("src/mcp"));
+            }
+            _ => panic!("Expected Search subcommand"),
+        }
+
+        let cli = Cli::try_parse_from([
+            "code-diver",
+            "search",
+            "foo",
+            "--path-prefix",
+            "  src/mcp///  ",
+        ])
+        .unwrap();
+        match cli.command {
+            Some(Commands::Search(args)) => {
+                assert_eq!(args.normalized_path_prefix().as_deref(), Some("src/mcp"));
+            }
+            _ => panic!("Expected Search subcommand"),
+        }
+
+        let cli = Cli::try_parse_from(["code-diver", "search", "foo", "--path-prefix", "  ///  "])
+            .unwrap();
+        match cli.command {
+            Some(Commands::Search(args)) => {
+                assert_eq!(args.normalized_path_prefix(), None);
             }
             _ => panic!("Expected Search subcommand"),
         }

@@ -2,7 +2,7 @@
 
 ## Profile Files
 
-- `native/code_diver_search_bin/profiles/h91a-pier.toml` — Pier configuration (candidate_limit=64)
+- `native/code_diver_search_bin/profiles/h91a-medium.toml` — Medium-repo configuration (candidate_limit=64)
 - `native/code_diver_search_bin/profiles/h91a-intellij.toml` — IntelliJ configuration (candidate_limit=70)
 
 ## Usage
@@ -10,9 +10,9 @@
 Load a TOML profile via `--config`:
 
 ```bash
-code-diver search --config profiles/h91a-pier.toml "your query"
-code-diver mcp --config profiles/h91a-pier.toml
-code-diver config show --config profiles/h91a-pier.toml
+code-diver search --config profiles/h91a-medium.toml "your query"
+code-diver mcp --config profiles/h91a-medium.toml
+code-diver config show --config profiles/h91a-medium.toml
 ```
 
 Profile keys override defaults. CLI flags override profile values. Unknown keys produce an error naming the key.
@@ -53,7 +53,7 @@ The following keys are loaded from the profile and stored in `SearchConfig`, but
 
 ## Measurement Results
 
-**Python reference (Pier, code dataset):** hit@1 58%, hit@3 76%, hit@5 85%, hit@10 94% (p50 7.9s)
+**Python reference (medium multi-repo, code dataset):** hit@1 58%, hit@3 76%, hit@5 85%, hit@10 94% (p50 7.9s)
 **Rust with defaults (pre-profile):** hit@1 57%, hit@3 71%, hit@5 77%, hit@10 86%
 
 Harness measurements with the H-91a profile have not yet been completed (harness run timed out during session). The profile loading infrastructure is fully functional and verified via `config show`.
@@ -73,6 +73,6 @@ Harness measurements with the H-91a profile have not yet been completed (harness
 - `native/code_diver_search_bin/src/types.rs` — Added 13 SearchConfig fields + defaults
 - `native/code_diver_search_bin/src/profile.rs` — New: TOML profile loading, validation, apply, tests
 - `native/code_diver_search_bin/src/main.rs` — Profile module, `is_search_profile()`, profile loading in `build_search_config_default` and `configured_candidate_limit`
-- `native/code_diver_search_bin/profiles/h91a-pier.toml` — Updated with all H-91a keys
+- `native/code_diver_search_bin/profiles/h91a-medium.toml` — Updated with all H-91a keys
 - `native/code_diver_search_bin/profiles/h91a-intellij.toml` — Updated with all H-91a keys
 - `docs/PARITY.md` — Updated status

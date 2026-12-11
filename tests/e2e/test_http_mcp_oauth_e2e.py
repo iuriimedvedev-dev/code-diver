@@ -163,13 +163,16 @@ def test_oauth_registration_authorization_token_and_mcp() -> None:
             "jsonrpc": "2.0",
             "id": 2,
             "method": "tools/call",
-            "params": {"name": "code_diver_grep", "arguments": {"pattern": "Streamable", "limit": 3}},
+            "params": {
+                "name": "code_diver_read",
+                "arguments": {"file": "src/code_diver/transport/mcp_http.py", "lines": 3},
+            },
         },
         headers={**headers, "mcp-session-id": session_id},
     )
     result = tool_call.json()["result"]
     assert result["isError"] is False
-    assert '"path"' in result["content"][0]["text"]
+    assert "mcp_http.py" in result["content"][0]["text"]
 
     # Refresh keeps the same scope and rotates the refresh token.
     refreshed = client.post(
@@ -221,10 +224,11 @@ def test_live_http_official_sdk_client_two_sessions_share_runtime() -> None:
         async def run(mode: str) -> None:
             async with Client(f"http://127.0.0.1:{port}/mcp", mode=mode) as mcp_client:
                 tools = await mcp_client.list_tools()
-                assert any(tool.name == "code_diver_grep" for tool in tools.tools)
+                assert any(tool.name == "code_diver_read" for tool in tools.tools)
+                assert not any(tool.name == "code_diver_grep" for tool in tools.tools)
                 result = await mcp_client.call_tool(
-                    "code_diver_grep",
-                    {"pattern": "create_remote_app", "path": "src/code_diver/transport", "limit": 2},
+                    "code_diver_read",
+                    {"file": "src/code_diver/transport/http_server.py", "lines": 400},
                 )
                 assert result.is_error is False
                 assert "create_remote_app" in str(result.content[0].text)

@@ -125,7 +125,7 @@ def _create_backend(config: AppConfig) -> GenerationProvider:
             retry_base_delay_seconds=generation.retry_base_delay_seconds,
             retry_max_delay_seconds=generation.retry_max_delay_seconds,
         )
-    if generation.provider in ("openai_compatible", "local", "litellm", "jbcentral"):
+    if generation.provider in ("openai_compatible", "local", "litellm"):
         resolved = ProviderResolver.resolve_generation(
             generation.provider,
             model=generation.model,

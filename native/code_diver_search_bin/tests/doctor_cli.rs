@@ -27,7 +27,7 @@ fn shared_metadata_defaults_and_explicit_prefix_opt_out() {
     let config: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(config["embedding_model"], "Qwen/Qwen3-Embedding-0.6B");
     assert_eq!(config["embedding_dimensions"], 1024);
-    assert_eq!(config["qdrant_collection"], "code_diver_pier_gguf");
+    assert_eq!(config["qdrant_collection"], "code_diver_example_gguf");
     assert_eq!(
         config["embedding_query_prefix"],
         "Represent this code search query for retrieving relevant files: "

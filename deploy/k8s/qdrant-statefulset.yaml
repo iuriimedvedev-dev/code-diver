@@ -6,8 +6,8 @@
 # with distinct collections.
 #
 # This file is a single-replica StatefulSet with its own PVC and the Service
-# name the ConfigMap expects. Use the same file for the hars-longterm-memory
-# bundle if both services should share one Qdrant.
+# name the ConfigMap expects. Other services in the cluster can also share
+# this Qdrant instance with separate collections.
 #
 # The legacy monolithic manifest (deploy/k8s/code-diver-k8s.yaml) still embeds
 # its own Qdrant Deployment. Do not apply both in one cluster.

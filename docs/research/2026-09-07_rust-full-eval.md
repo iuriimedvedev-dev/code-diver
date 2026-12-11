@@ -151,7 +151,7 @@ Server: nginx
 Content-Type: text/html
 ```
 
-with the nginx HTML body containing `405 Not Allowed`. A `GET /v1/models` returned `200 OK` but served the KnotGate web UI HTML (`Content-Type: text/html`), not a model-list JSON response. A `HEAD /v1/rerank` also returned `200 OK` for the same UI HTML route; this does not validate the required POST protocol. The previously recorded CE identity was `Qwen3-Reranker-0.6B-Q4_K_M.gguf`, but that identity is not currently observable from the live endpoint, so the expected identity is treated as unavailable/different.
+with the nginx HTML body containing `405 Not Allowed`. A `GET /v1/models` returned `200 OK` but served unrelated web UI HTML (`Content-Type: text/html`), not a model-list JSON response. A `HEAD /v1/rerank` also returned `200 OK` for the same UI HTML route; this does not validate the required POST protocol. The previously recorded CE identity was `Qwen3-Reranker-0.6B-Q4_K_M.gguf`, but that identity is not currently observable from the live endpoint, so the expected identity is treated as unavailable/different.
 
 No benchmark query was retried, including failed index `303`; no full-evaluation chunk was started; no cache, journal, manifest, checkpoint, source, configuration, or service was modified. The journal remains `304/2132` result rows (`152` Python and `152` Rust), with checkpoint `next_indices=[304, 305]`. The run therefore remains persistently blocked, and the existing Rust failure at index `303` remains in the denominator.
 

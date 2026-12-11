@@ -23,7 +23,7 @@ import numpy as np
 
 CONTEXTS_PATH = Path("artifacts/research/precomputed_agent_contexts_100.json")
 REPORT_PATH = Path("artifacts/research/local_llm_tournament_report.json")
-REPO_ROOT = Path("/Users/iurii.medvedev/Work/intellij-community")
+REPO_ROOT = Path(os.environ.get("INTELLIJ_REPO_ROOT", "../intellij-community"))
 SERVER_VENV = Path(".venv-vllm-metal-official")
 MLX_SERVER_BIN = SERVER_VENV / "bin" / "mlx_lm"
 PORT = 8012

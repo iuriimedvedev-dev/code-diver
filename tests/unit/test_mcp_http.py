@@ -249,7 +249,8 @@ def test_tools_list_and_call() -> None:
     session_id = _initialize(client)
     tools = _call(client, session_id, "tools/list").json()["result"]["tools"]
     names = {tool["name"] for tool in tools}
-    assert {"code_diver_search", "code_diver_grep", "code_diver_read", "code_diver_tree"} <= names
+    assert {"code_diver_search", "code_diver_read", "code_diver_tree"} <= names
+    assert "code_diver_grep" not in names
     assert "code_diver_index_trigger" in names
 
     response = _call(
@@ -263,13 +264,32 @@ def test_tools_list_and_call() -> None:
     assert "src/example.py" in result["content"][0]["text"]
     assert factory.calls == 1
 
-    grep = _call(
+    read = _call(
         client,
         session_id,
         "tools/call",
-        {"name": "code_diver_grep", "arguments": {"pattern": "create_remote_app", "limit": 3}},
+        {"name": "code_diver_read", "arguments": {"file": "pyproject.toml", "lines": 3}},
     )
-    assert grep.json()["result"]["isError"] is False
+    assert read.json()["result"]["isError"] is False
+
+
+def test_tool_annotations_mark_mutating_task_tools() -> None:
+    app, _ = _app()
+    client = TestClient(app)
+    session_id = _initialize(client)
+    tools = {
+        tool["name"]: tool
+        for tool in _call(client, session_id, "tools/list").json()["result"]["tools"]
+    }
+
+    read_tool = tools["code_diver_read"]["annotations"]
+    assert read_tool["readOnlyHint"] is True
+    assert read_tool["idempotentHint"] is True
+
+    for name in ("code_diver_submit_agent_search", "code_diver_task_cancel"):
+        annotations = tools[name]["annotations"]
+        assert annotations["readOnlyHint"] is False
+        assert annotations["idempotentHint"] is False
 
 
 def test_unknown_tool_and_failed_tool() -> None:

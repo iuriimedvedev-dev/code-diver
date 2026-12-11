@@ -11,7 +11,7 @@ Dual-Context Architecture:
    - Line Overlap (exact function boundary overlap)
    - Source distribution (Chunk vs Outline fallback)
    - Latency metrics
-   - Comparison with JetBrains Context (jbcontext: 98% Hit@1, 87% Line Overlap)
+   - Comparison with Cloud Baseline (98% Hit@1, 87% Line Overlap)
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ from scripts.benchmark_repoqa import dedupe_files, index_repo, intervals_overlap
 
 DEFAULT_DATASET = PROJECT_ROOT / "artifacts" / "repoqa" / "repoqa.json.gz"
 DEFAULT_OUTPUT = PROJECT_ROOT / ".benchmarks" / "repoqa" / "agent_gemini35_cascade_100.json"
-DEFAULT_ENDPOINT = "https://litellm.labs.jb.gg/v1/chat/completions"
+DEFAULT_ENDPOINT = os.environ.get("LITELLM_BASE_URL", "http://localhost:4000/v1").rstrip("/") + "/chat/completions"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_LIMIT = 120
 DEFAULT_TOP_CHUNKS_K = 10
@@ -590,10 +590,10 @@ def print_comparison_table(report: dict[str, Any]) -> None:
         )
     )
 
-    # JetBrains Context
+    # Cloud Baseline
     print(
         fmt.format(
-            "JetBrains Context (jbcontext)",
+            "Cloud Baseline",
             "100",
             "98.0%",
             "100.0%",

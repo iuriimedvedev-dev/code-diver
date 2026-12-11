@@ -49,7 +49,7 @@ many clients connect — that is the observable proof of the shared runtime.
 ```bash
 # HTTP, no auth, spare port (do not disturb a running service)
 code-diver serve \
-  --config ~/.config/code-diver/cortex.yml \
+  --config ~/.config/code-diver/myproject.yml \
   --host 127.0.0.1 --http-port 18080 --grpc-port 0
 
 curl -s http://127.0.0.1:18080/health
@@ -100,18 +100,20 @@ handshake. It remains available:
 | Limits | Body size (`CODE_DIVER_MCP_MAX_BODY`, 4 MiB), sessions (`CODE_DIVER_MCP_MAX_SESSIONS`, 256), idle expiry (`CODE_DIVER_MCP_SESSION_IDLE`, 1800 s). |
 | CORS / Origin | `CODE_DIVER_CORS_ORIGINS` (comma list). Default: the issuer origin when OAuth is on, `*` otherwise. When restricted, `/mcp` rejects cross-origin browser requests with `403`, not just at the CORS layer. |
 
-Tools exposed over HTTP: `code_diver_search`, `code_diver_grep`,
-`code_diver_read`, `code_diver_symbols`, `code_diver_tree`, `code_diver_info`,
-the async task tools (`code_diver_submit_agent_search`,
-`code_diver_task_status`, `code_diver_task_result`, `code_diver_task_cancel`,
-`code_diver_tasks_list`), plus the write tools `code_diver_index_trigger` and
-`code_diver_index_ingest`.
+Tools exposed over HTTP: `code_diver_search`, `code_diver_read`,
+`code_diver_symbols`, `code_diver_tree`, `code_diver_info`, the async task tools
+(`code_diver_submit_agent_search`, `code_diver_task_status`,
+`code_diver_task_result`, `code_diver_task_cancel`, `code_diver_tasks_list`),
+plus the write tools `code_diver_index_trigger` and `code_diver_index_ingest`.
+For exact literal/regex text search, MCP agents should use their native
+grep/ripgrep tool (CLI `code-diver grep` remains available, powered by ripgrep
+crates).
 
 ## Scopes
 
 | Scope | Grants |
 | --- | --- |
-| `code:read` | Search, grep, read, symbols, tree, info, async task tools. Read-only. |
+| `code:read` | Search, read, symbols, tree, info, async task tools. Read-only. |
 | `code:write` | `code_diver_index_trigger` (spawns the canonical `code-diver index` job) and `code_diver_index_ingest` (writes under `<root>/.code_diver_remote_ingest`, path-traversal safe). |
 
 `tools/list` only advertises tools the caller can use. Calling a write tool with
@@ -275,7 +277,7 @@ chmod 600 ~/.config/code-diver/tls/server.key
 export CODE_DIVER_TLS_CERT=$HOME/.config/code-diver/tls/server.pem
 export CODE_DIVER_TLS_KEY=$HOME/.config/code-diver/tls/server.key
 export CODE_DIVER_OAUTH_ISSUER=https://mcp.example.internal:18080
-code-diver serve --config ~/.config/code-diver/cortex.yml \
+code-diver serve --config ~/.config/code-diver/myproject.yml \
   --host 127.0.0.1 --http-port 18080 --grpc-port 0
 ```
 
@@ -299,11 +301,11 @@ side by side during migration.
 install -Dm644 deploy/systemd-user/code-diver-http@.service \
   ~/.config/systemd/user/code-diver-http@.service
 install -Dm600 deploy/systemd-user/code-diver-http.env.example \
-  ~/.config/code-diver/cortex.http.env
-$EDITOR ~/.config/code-diver/cortex.http.env     # port, TLS, OAuth, issuer
+  ~/.config/code-diver/myproject.http.env
+$EDITOR ~/.config/code-diver/myproject.http.env  # port, TLS, OAuth, issuer
 systemctl --user daemon-reload
-systemctl --user enable --now code-diver-http@cortex.service
-systemctl --user status code-diver-http@cortex.service --no-pager
+systemctl --user enable --now code-diver-http@myproject.service
+systemctl --user status code-diver-http@myproject.service --no-pager
 curl -fsS http://127.0.0.1:18080/health
 ```
 
@@ -314,8 +316,8 @@ local agents.
 **Rollback** is two commands and does not require a rebuild:
 
 ```bash
-systemctl --user disable --now code-diver-http@cortex.service
-# optional: remove ~/.config/code-diver/cortex.http.env
+systemctl --user disable --now code-diver-http@myproject.service
+# optional: remove ~/.config/code-diver/myproject.http.env
 ```
 
 Point clients back to the stdio configuration. The OAuth store at

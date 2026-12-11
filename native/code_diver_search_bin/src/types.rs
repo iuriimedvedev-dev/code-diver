@@ -469,13 +469,17 @@ pub const SELECTIVE_STRICT_CAP: usize = 8;
 pub const SELECTIVE_STRICT_FLOOR: f64 = 0.15;
 /// Hard bounds for CLI validation.
 pub const CANDIDATE_LIMIT_MAX: usize = 512;
+/// Default candidate window: retrieval/rerank width before the final limit.
+pub const DEFAULT_CANDIDATE_LIMIT: usize = 34;
+/// Largest preview an MCP client may request per result.
+pub const MAX_PREVIEW_CHARS: usize = 10_000;
 pub const SECOND_PASS_CAP_MAX: usize = 512;
 
 impl Default for SearchConfig {
     fn default() -> Self {
         Self {
             retrieval_limit: default_retrieval_limit(),
-            candidate_limit: 34,
+            candidate_limit: DEFAULT_CANDIDATE_LIMIT,
             vector_weight: 0.42,
             lexical_weight: 0.26,
             path_weight: 0.12,

@@ -26,7 +26,6 @@ def make_embedding_provider(config: AppConfig, payload: dict[str, Any] | None = 
             EmbeddingProviderId.OPENAI_COMPATIBLE.value,
             EmbeddingProviderId.LOCAL.value,
             EmbeddingProviderId.LITELLM.value,
-            EmbeddingProviderId.JBCENTRAL.value,
         )
     ):
         dimensions = (payload or {}).get(SchemaKey.DIMENSIONS.value)

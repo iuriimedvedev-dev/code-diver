@@ -2,7 +2,6 @@
 # Replaces hand-tuned hub prior additive formula with learned LambdaRank model.
 # Trained on 856 queries, tested on 209: test NDCG@10 0.811 vs base 0.704 (+15%).
 # Inherits all H-89a settings; hub_prior is used as fallback when model unavailable.
-# Machine: iurii-mbp.local
 # Dataset: datasets/intellij_eval_1000.answer_sets.jsonl (1065 cases)
 # Model: artifacts/ce_meta_ranker/ranker.json
 # Seed: 42

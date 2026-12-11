@@ -6,8 +6,9 @@
 //! always start), `tools/list` falls back to a built-in list while the daemon is away, and every
 //! other request is forwarded over a fresh connection with retry, backoff and a deadline.
 //!
-//! The first version of the shim was written by Angkira against v0.4.5; it is ported here onto the
-//! current MCP server with the hardening listed in the commit history.
+//! The shim deliberately keeps no session state of its own: the daemon owns the catalog, graph
+//! and models, and every forwarded request opens a fresh connection. Local answers exist only so
+//! a client can always complete its handshake and list tools, even while the daemon restarts.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -28,8 +29,6 @@ pub(crate) const SHIM_DEADLINE: Duration = Duration::from_secs(20);
 pub(crate) const SHIM_LIST_DEADLINE: Duration = Duration::from_secs(3);
 /// How long the daemon may take to answer a request it accepted (a search can rerank slowly).
 pub(crate) const SHIM_RESPONSE_TIMEOUT: Duration = Duration::from_secs(120);
-/// Candidate limit advertised by the built-in tool list (the engine's default).
-const FALLBACK_CANDIDATE_LIMIT: usize = 34;
 const BACKOFF_START: Duration = Duration::from_millis(200);
 const BACKOFF_MAX: Duration = Duration::from_secs(1);
 const MAX_RESPONSE_BYTES: u64 = 32 * 1024 * 1024;
@@ -42,6 +41,8 @@ pub(crate) struct ShimConfig {
     pub deadline: Duration,
     pub list_deadline: Duration,
     pub response_timeout: Duration,
+    /// Last successful `tools/list` result, replayed when the daemon is unreachable.
+    pub last_tools_list: Arc<std::sync::RwLock<Option<Value>>>,
 }
 
 impl ShimConfig {
@@ -51,6 +52,7 @@ impl ShimConfig {
             deadline: SHIM_DEADLINE,
             list_deadline: SHIM_LIST_DEADLINE,
             response_timeout: SHIM_RESPONSE_TIMEOUT,
+            last_tools_list: Arc::new(std::sync::RwLock::new(None)),
         }
     }
 }
@@ -182,13 +184,27 @@ pub(crate) async fn handle_shim_line(cfg: &ShimConfig, line: &str) -> Option<Str
         }
     };
     let method = request.get("method").and_then(Value::as_str);
-    if !request.is_object() || request["jsonrpc"] != "2.0" || method.is_none() {
-        let id = request.get("id").cloned().unwrap_or(Value::Null);
-        return Some(rpc_error(id, -32600, "Invalid JSON-RPC request"));
+    let id = request.get("id").cloned();
+    let valid_id = id
+        .as_ref()
+        .is_none_or(|v| v.is_string() || v.is_i64() || v.is_u64());
+    if !request.is_object() || request["jsonrpc"] != "2.0" || method.is_none() || !valid_id {
+        return Some(rpc_error(
+            if valid_id {
+                id.unwrap_or(Value::Null)
+            } else {
+                Value::Null
+            },
+            -32600,
+            "Invalid JSON-RPC request",
+        ));
+    }
+    let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
+    if !params.is_object() {
+        return id.map(|id| rpc_error(id, -32602, "params must be an object"));
     }
     // Notifications get no response and carry nothing the stateless daemon needs.
-    let id = request.get("id").cloned()?;
-    let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
+    let id = id?;
     match method? {
         "initialize" => Some(match initialize_result(&params) {
             Ok(result) => rpc_result(id, result),
@@ -197,8 +213,21 @@ pub(crate) async fn handle_shim_line(cfg: &ShimConfig, line: &str) -> Option<Str
         "ping" => Some(rpc_result(id, json!({}))),
         "tools/list" => {
             match forward(&cfg.socket, line, cfg.list_deadline, cfg.response_timeout).await {
-                Ok(response) => Some(response),
-                Err(_) => Some(rpc_result(id, tools(FALLBACK_CANDIDATE_LIMIT))),
+                Ok(response) => {
+                    if let Ok(value) = serde_json::from_str::<Value>(&response)
+                        && let Some(result) = value.get("result")
+                    {
+                        *cfg.last_tools_list.write().unwrap() = Some(result.clone());
+                    }
+                    Some(response)
+                }
+                Err(_) => {
+                    let cached = cfg.last_tools_list.read().unwrap().clone();
+                    Some(rpc_result(
+                        id,
+                        cached.unwrap_or_else(|| tools(crate::types::CANDIDATE_LIMIT_MAX)),
+                    ))
+                }
             }
         }
         method => {
@@ -244,9 +273,15 @@ pub(crate) async fn run_shim(cfg: ShimConfig) -> Result<(), String> {
             }
             if let Some(response) = handle_shim_line(&cfg, line).await {
                 let mut out = stdout.lock().await;
-                let _ = out.write_all(response.as_bytes()).await;
-                let _ = out.write_all(b"\n").await;
-                let _ = out.flush().await;
+                let written = async {
+                    out.write_all(response.as_bytes()).await?;
+                    out.write_all(b"\n").await?;
+                    out.flush().await
+                }
+                .await;
+                if let Err(error) = written {
+                    eprintln!("shim: cannot write response to stdout: {error}");
+                }
             }
         });
         while tasks.try_join_next().is_some() {}
@@ -266,6 +301,7 @@ mod tests {
             deadline: Duration::from_millis(700),
             list_deadline: Duration::from_millis(300),
             response_timeout: Duration::from_millis(300),
+            last_tools_list: Arc::new(std::sync::RwLock::new(None)),
         }
     }
 

@@ -14,9 +14,10 @@ The MCP server exposes both **instant synchronous tools** and an **asynchronous 
 | `code_diver_search` | Subsecond hybrid semantic & vector retrieval over indexed chunks. |
 | `code_diver_symbols` | AST symbol navigation (classes, functions, methods, line spans). |
 | `code_diver_read` | Bounded line reader for reading files without overflowing agent context. |
-| `code_diver_grep` | High-speed regex / literal text search across project source files. |
 | `code_diver_tree` | Gitignore-aware repository hierarchy viewer. |
 | `code_diver_info` | Metadata on index items, vector store backend, and model footprint. |
+
+> **Note on exact text search:** `code_diver_grep` is intentionally omitted from the MCP tool list — agents should use their native grep/ripgrep tool for exact literal or regex text search. The standalone CLI `code-diver grep` subcommand remains available, powered by ripgrep crates.
 
 ### 2. Asynchronous Agent Task API
 For non-blocking searches, deep multi-query exploration, or multi-agent orchestration without timeouts:

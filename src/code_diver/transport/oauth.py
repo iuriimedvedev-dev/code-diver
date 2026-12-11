@@ -692,7 +692,7 @@ class OAuthProvider:
         )
         scopes = "".join(
             f"<li><code>{html.escape(scope)}</code> — "
-            f"{'read-only search, read, grep, tree, symbols' if scope == READ_SCOPE else 'index trigger and remote ingest'}</li>"
+            f"{'read-only search, read, tree, symbols' if scope == READ_SCOPE else 'index trigger and remote ingest'}</li>"
             for scope in request.scope.split()
         )
         error_block = (

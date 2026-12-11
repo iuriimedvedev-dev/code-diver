@@ -132,7 +132,7 @@ def test_e2e_http_mcp_jsonrpc(remote_server):
         init_data = init_res.json()
         assert init_data["result"]["protocolVersion"] == "2024-11-05"
 
-        # POST {url}/mcp with 'tools/list' -> verify tools list contains code_diver_search, code_diver_grep, etc.
+        # POST {url}/mcp with 'tools/list' -> verify tools list contains code_diver_search, code_diver_read, etc.
         tools_res = client.post(
             f"{url}/mcp",
             json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
@@ -140,8 +140,9 @@ def test_e2e_http_mcp_jsonrpc(remote_server):
         assert tools_res.status_code == 200
         tools_data = tools_res.json()
         tool_names = [t["name"] for t in tools_data["result"]["tools"]]
-        for tool in ["code_diver_search", "code_diver_grep", "code_diver_read", "code_diver_symbols", "code_diver_tree", "code_diver_info"]:
+        for tool in ["code_diver_search", "code_diver_read", "code_diver_symbols", "code_diver_tree", "code_diver_info"]:
             assert tool in tool_names
+        assert "code_diver_grep" not in tool_names
 
         # POST {url}/mcp with 'tools/call' for 'code_diver_info' -> verify content text is valid json
         call_res = client.post(
@@ -169,7 +170,7 @@ def test_e2e_http_mcp_jsonrpc(remote_server):
         root_data = root_res.json()
         root_tool_names = [t["name"] for t in root_data["result"]["tools"]]
         assert "code_diver_search" in root_tool_names
-        assert "code_diver_grep" in root_tool_names
+        assert "code_diver_grep" not in root_tool_names
 
 
 def test_e2e_knotgate_grpc_mcpservice(remote_server):

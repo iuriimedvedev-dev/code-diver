@@ -6,7 +6,7 @@ The Cross-Encoder backend itself is healthy and is serving the frozen model. The
 
 | Address | Owner | Observed behavior |
 | --- | --- | --- |
-| `[::1]:18081` | `kubectl --context gke-europe-west1 -n iurii-test-space port-forward svc/client 18081:8080` | KnotGate nginx/UI HTML; `POST /v1/rerank` returns `405 Not Allowed` |
+| `[::1]:18081` | `kubectl --context <cluster> -n <namespace> port-forward svc/client 18081:8080` | Unrelated nginx/UI HTML; `POST /v1/rerank` returns `405 Not Allowed` |
 | `127.0.0.1:18081` | existing `llama-server` | CE JSON API; exact rerank request returns scores |
 
 `localhost` resolves to both `::1` and `127.0.0.1`, and the observed request selected the IPv6 listener. This is a local address-family/port collision, not a Cross-Encoder method or model failure.
@@ -31,7 +31,7 @@ The exact frozen protocol smoke used `query`, `documents`, and `top_n`:
 Results:
 
 - `POST http://localhost:18081/v1/rerank`: `405`, nginx HTML body.
-- `GET http://localhost:18081/v1/models`: `200`, `text/html`, KnotGate UI HTML.
+- `GET http://localhost:18081/v1/models`: `200`, `text/html`, unrelated web UI HTML.
 - `POST http://127.0.0.1:18081/v1/rerank`: `200`, `Server: llama.cpp`, JSON containing `results[].relevance_score` values `0.013577980920672417` and `0.0018913254607468843`.
 - `GET http://127.0.0.1:18081/v1/models`: `200`, JSON identity `Qwen3-Reranker-0.6B-Q4_K_M.gguf`, `owned_by: llamacpp`.
 - `curl -4 http://localhost:18081/v1/models`: the same successful CE JSON, confirming the address-family diagnosis.
@@ -58,9 +58,9 @@ The one recorded failure remains the expected Rust CE `405` failure from the ear
 
 ## Required recovery action
 
-An operator owning the KnotGate port-forward must release `[::1]:18081` without changing the CE backend. The least ambiguous external fix is to rebind that port-forward to a different local port, for example `18082:8080`, while leaving the existing CE on `127.0.0.1:18081`. Alternatively, the evaluation endpoint must be explicitly changed from `localhost:18081` to `127.0.0.1:18081`, which would alter the frozen harness and requires separate authorization.
+An operator owning the Kubernetes port-forward must release `[::1]:18081` without changing the CE backend. The least ambiguous external fix is to rebind that port-forward to a different local port, for example `18082:8080`, while leaving the existing CE on `127.0.0.1:18081`. Alternatively, the evaluation endpoint must be explicitly changed from `localhost:18081` to `127.0.0.1:18081`, which would alter the frozen harness and requires separate authorization.
 
-This session did not kill or restart the `kubectl` process: its PID was not created by this session, and it is an unrelated KnotGate port-forward. Credentials were not read. After `[::1]:18081` is released, rerun the exact model and POST checks above, then resume only with:
+This session did not kill or restart the `kubectl` process: its PID was not created by this session, and it is an unrelated cluster port-forward. Credentials were not read. After `[::1]:18081` is released, rerun the exact model and POST checks above, then resume only with:
 
 ```bash
 PYTHONPATH=src .venv/bin/python -B scripts/research_rust_full_eval.py \

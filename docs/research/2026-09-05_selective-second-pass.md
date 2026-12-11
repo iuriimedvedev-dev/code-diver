@@ -68,7 +68,7 @@ Fresh scores are not identical: A first differs from recorded700/6528 (max absol
 
 ## Commands and retained evidence
 
-The following exact commands are recorded in execution history; they are historical, **not rerun during the documentation repair**. Working directory: `/Users/iurii.medvedev/Work/code-diver`.
+The following exact commands are recorded in execution history; they are historical, **not rerun during the documentation repair**. Working directory: `<repo-root>`.
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_research_selective_second_pass.py --tb=short

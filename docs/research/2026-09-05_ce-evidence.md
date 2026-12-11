@@ -18,7 +18,7 @@ R1's production fused-document builder limits **content**, not total document le
 
 ## Commands and selection
 
-All commands ran from `/Users/iurii.medvedev/Work/code-diver`, using existing dependencies and local endpoints. Artifact paths below are relative to that root. No full dataset evaluation was run.
+All commands ran from `<repo-root>`, using existing dependencies and local endpoints. Artifact paths below are relative to that root. No full dataset evaluation was run.
 
 1. `uv run --no-sync pytest -q tests/test_research_ce_evidence.py` — initially 4 passed; final expanded suite 5 passed.
 2. `uv run --no-sync python scripts/research_ce_evidence.py --cases 2 --seconds 90 --out artifacts/research/2026-09-05/ce-evidence/smoke-01` — externally terminated after 110 seconds, no persisted report or stdout; its internal progress/call count is unknown. Do not infer zero CE calls.
