@@ -1,7 +1,8 @@
 # Code Diver
 
-`code-diver` is a single Rust executable for code exploration, indexing, search,
-and MCP integration. No Python, Node, or Docker runtime is required.
+`code-diver` (**v1.0.0 GA**) is a single Rust executable for code exploration,
+indexing, hybrid search, and Model Context Protocol (MCP) integration. No Python,
+Node, or Docker runtime is required for local CLI or MCP usage.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/iuriimedvedev-dev/code-diver/HEAD/install.sh | sh
@@ -9,29 +10,59 @@ export PATH="$HOME/.local/bin:$PATH"
 code-diver doctor --json
 ```
 
-The installer verifies SHA256 and runs setup interactively: enter the team profile
-URL or file path, then credentials at the hidden prompt. Run it in a terminal.
-It requires a compatible published
-v1.0.0 release; this documentation does not assert current release availability.
+`install.sh` defaults to `v1.0.0`, verifies SHA256, extracts `code-diver`, and
+fail-soft installs the bundled Stage-4 LightGBM meta-ranker weights
+(`ce_meta_ranker.lgb.txt`) into your user data directory. In a terminal, it then
+runs interactive setup (enter the team profile URL or file path, then credentials
+at the hidden prompt). For headless or CI installs, skip interactive setup:
+
+```sh
+CODE_DIVER_SKIP_SETUP=1 curl -fsSL https://raw.githubusercontent.com/iuriimedvedev-dev/code-diver/HEAD/install.sh | sh
+```
+
 See [the colleague guide](docs/COLLEAGUES.md) for PASS/FAIL checks and recovery.
-After setup, use the binary directly:
+After setup, use the `code-diver` binary directly:
 
 ```sh
 code-diver index
 code-diver search "Where is configuration loaded?"
+code-diver search --path-prefix src/mcp "initialize handshake"
+code-diver grep "MAX_READ_LINES" --path src/
 code-diver mcp
 ```
 
 For non-interactive setup, use `code-diver setup --yes --no-register --profile /path/to/team.toml --key-file /path/to/private-key`.
-Use `code-diver update-index` to refresh the shared index. Connect your MCP client
+Use `code-diver update-index` to refresh a shared index. Connect your MCP client
 with command `code-diver`, arguments `["mcp"]`, and your repository as its working directory.
-To share one process between several agent sessions, see [`serve` and `shim`](docs/integrations/mcp_server.md#sharing-one-process-between-agent-sessions-serve-and-shim).
-The Python distribution is deprecated for new installations; see
-[deprecation status](docs/DEPRECATION.md). Release maintainers can run the
-[isolated acceptance procedure](docs/acceptance.md).
+To share one loaded search process across several agent sessions, see
+[`serve` and `shim`](docs/integrations/mcp_server.md#sharing-one-process-between-agent-sessions-serve-and-shim).
+
+### v1.0.0 Single-Binary CLI (16 Subcommands)
+
+- **Setup, runtime & diagnostics:** `setup`, `daemon`, `update-index`, `config`, `doctor`, `info`
+- **Indexing & retrieval:** `index`, `catalog-compare`, `search` (hybrid BM25 + dense vector + graph + 2-pass CE rerank + Stage-4 LightGBM meta-ranker, with `--path-prefix <dir>`), `grep` (parallel ripgrep crates: `grep-regex`, `grep-searcher`, `ignore::WalkParallel`), `read`, `tree`, `symbols`
+- **Local MCP servers:** `mcp` (stdio), `serve` (shared Unix-socket server), `shim` (stateless stdio forwarder to `serve`)
+
+### Committed CE Meta-Ranker Weights
+
+The Stage-4 LightGBM LambdaRank weights are tracked in
+[`artifacts/ce_meta_ranker/`](artifacts/ce_meta_ranker/README.md)
+(`ce_meta_ranker.lgb.txt`, `ranker.json`, `README.md`) and bundled in the `v1.0.0`
+GitHub Release tarballs as well as a standalone release asset. They were trained on
+`mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ` embeddings and
+`Qwen3-Reranker-0.6B-Q4_K_M.gguf` (`llama.cpp`) cross-encoder scores (200 trees,
+15 leaves, 16 features).
+
+> **Rust GA vs. Legacy Python Package:** The single Rust `code-diver` binary (`v1.0.0`)
+> is the primary product. The Python package (`src/code_diver`) is a legacy/research
+> prototype that remains in the repository for historical experiments and optional
+> remote HTTP MCP + OAuth 2.1 / Kubernetes deployments until ported to Rust. See
+> [deprecation status](docs/DEPRECATION.md), the
+> [standalone Rust guide](docs/distribution/STANDALONE_RUST_GUIDE.md), and the
+> [isolated acceptance procedure](docs/acceptance.md).
 
 `index` previews changes by default; follow its instructions to apply them.
-The research and historical prototype documentation below is separate from this
+The research and historical benchmark documentation below is separate from this
 single-binary installation path.
 
 ## Benchmark: code-diver v0.2.0 vs Cloud Baseline (Bi-Encoder)
@@ -110,22 +141,61 @@ Comprehensive needle-in-a-haystack function localization across 6 programming la
 
 *Full benchmark results and methodology available in [`docs/benchmarks/large_scale_benchmarks.md`](docs/benchmarks/large_scale_benchmarks.md).*
 
-## Model Context Protocol (MCP) & Remote Transports
+## Model Context Protocol (MCP) & Transports
 
-Code Diver can be integrated directly into **OpenCode**, **Claude Desktop**, **Cursor**, **Windsurf**, Kubernetes gRPC service meshes, or custom multi-agent architectures.
+Code Diver integrates directly into **OpenCode**, **Claude Desktop**, **Cursor**, **Windsurf**, and custom MCP-compliant agent hosts.
 
-> 📖 **Architecture Deep Dive**: See [`docs/architecture/retrieval_and_mcp_architecture.md`](docs/architecture/retrieval_and_mcp_architecture.md) for full architectural specifications, ASCII data flow diagrams, the H-91a 4-stage cascade, and the complete model fleet breakdown.
+> **Architecture Deep Dive**: See [`docs/architecture/retrieval_and_mcp_architecture.md`](docs/architecture/retrieval_and_mcp_architecture.md) for full architectural specifications, ASCII data flow diagrams, the H-91a 4-stage cascade, and the complete model fleet breakdown.
 
-### 1. Unified Remote Server (`code-diver serve`)
-Starting with v0.4.3+, `code-diver serve` hosts both HTTP and high-performance gRPC transports simultaneously:
-- **MCP Streamable HTTP**: standard `POST/GET/DELETE /mcp` transport with `Mcp-Session-Id`, SSE streaming, and one shared `SearchRuntime` for every client. Legacy JSON-RPC aliases `POST /mcp/rpc` and `POST /` remain for pre-spec clients.
-- **gRPC MCP Service**: Native Kubernetes service mesh integration implementing `mcp.service.v1.MCPService` (`ListTools`, `CallTool`, `GetHealth`, `GetCapabilities`) on `--grpc-port 50051`.
-- **REST & SSE Endpoints**: `/api/v1/search`, `/api/v1/info`, `/api/v1/index/trigger`, `/api/v1/index/ingest`, `/health`, `/api/v1/runtime/stats`, plus ACP at `/acp/v1/rpc`.
-- **Optional HTTPS and OAuth 2.1**: TLS from env (including mTLS), dynamic client registration, authorization code + PKCE S256, refresh tokens, revocation, and `code:read` / `code:write` scopes. OAuth is off by default. See [`docs/http-mcp.md`](docs/http-mcp.md).
+### 1. Local Rust MCP Server (`code-diver mcp`, `serve` + `shim`) — Primary (v1.0.0)
+
+The single Rust binary supports two local MCP topologies using the same retrieval engine:
+
+- **`code-diver mcp`**: Stdio MCP server (one process per client; simplest setup).
+- **`code-diver serve` + `code-diver shim`**: One long-lived Unix-socket process (`serve --listen unix:<socket>`) shared across many agent sessions with hot reload on file change or `SIGHUP`, paired with stateless stdio `shim --socket <socket>` clients.
+
+```sh
+# Single-session stdio MCP server
+code-diver mcp
+
+# Shared multi-session local server + stdio shim (Unix only)
+code-diver serve --listen unix:/tmp/code-diver.sock --root /path/to/repo
+code-diver shim --socket /tmp/code-diver.sock
+```
+
+#### MCP Tool Surface (5 Read-Only Tools)
+
+| Tool | Key Parameters | Description |
+| :--- | :--- | :--- |
+| `code_diver_search` | `query` (required), `limit` (default 10), `preview_chars` (default 400, max 10000), `path_prefix` (optional) | Hybrid BM25 + dense vector + graph + 2-pass CE rerank + Stage-4 LightGBM meta-ranker. `path_prefix` restricts ranking to a repository-relative subtree. |
+| `code_diver_read` | `file` (required), `start_line` (default 1), `lines` (default 100, max 400) | Sandboxed numbered line reader for inspecting matched files without overflowing context. |
+| `code_diver_symbols` | `path` (optional), `limit` (default 100, max 1000) | Lists source symbols (functions, classes, methods) with file path, signature, and line range. |
+| `code_diver_tree` | `path` (optional), `depth` (default 3, max 64), `limit` (default 100, max 1000) | Gitignore-aware repository directory tree bounded by depth and entry count. |
+| `code_diver_info` | *(none)* | Reports configured Qdrant collection, catalog/graph/model paths and sizes, and index diagnostics. |
+
+- **No `code_diver_grep` in MCP:** `code_diver_grep` was intentionally removed from the MCP tool surface so host agents use their native grep/ripgrep tool for exact literal or regex text search. The standalone CLI `code-diver grep` remains available and is powered by parallel ripgrep crates (`grep-regex`, `grep-searcher`, `ignore::WalkParallel`).
+- **Protocol Metadata:** `initialize` returns built-in workflow `instructions`, and every tool declares read-only MCP `annotations` (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`), parameter descriptions, and explicit schema caps.
+
+### 2. Subagent for OpenCode
+
+A pre-tuned subagent template is provided in `integrations/opencode/code-diver.md`:
+```bash
+cp integrations/opencode/code-diver.md ~/.config/opencode/agent/code-diver.md
+```
+See detailed guides in [`docs/architecture/retrieval_and_mcp_architecture.md`](docs/architecture/retrieval_and_mcp_architecture.md), [`docs/integrations/mcp_server.md`](docs/integrations/mcp_server.md), and [`docs/integrations/agent_subagent.md`](docs/integrations/agent_subagent.md).
+
+### 3. Optional Legacy Python Remote Server (HTTP MCP + OAuth 2.1 / gRPC / K8s)
+
+For shared remote/team deployments over the network (until HTTP MCP + OAuth 2.1 is ported to Rust), the optional legacy Python package (`src/code_diver`) provides `uv run code-diver serve`:
+
+- **MCP Streamable HTTP**: standard `POST/GET/DELETE /mcp` transport with `Mcp-Session-Id`, SSE streaming, and one shared `SearchRuntime` for every client (plus legacy JSON-RPC aliases `POST /mcp/rpc` and `POST /`).
+- **gRPC MCP Service**: Kubernetes service mesh integration implementing `mcp.service.v1.MCPService` (`ListTools`, `CallTool`, `GetHealth`, `GetCapabilities`) on `--grpc-port 50051`.
+- **REST & Ingest Endpoints**: `/api/v1/search`, `/api/v1/info`, `/api/v1/index/trigger`, `/api/v1/index/ingest`, `/health`, `/api/v1/runtime/stats`, plus ACP at `/acp/v1/rpc`.
+- **Optional HTTPS and OAuth 2.1**: TLS from env (including mTLS), dynamic client registration, authorization code + PKCE S256, refresh tokens, revocation, and `code:read` / `code:write` scopes (off by default). See [`docs/http-mcp.md`](docs/http-mcp.md).
 
 ```bash
-# Run HTTP (8000) + gRPC (50051); --grpc-port 0 disables gRPC
-code-diver serve --host 0.0.0.0 --http-port 8000 --grpc-port 50051
+# Legacy Python HTTP (8000) + gRPC (50051); --grpc-port 0 disables gRPC
+uv run code-diver serve --host 0.0.0.0 --http-port 8000 --grpc-port 50051
 
 # HTTPS + OAuth 2.1, spare local port
 CODE_DIVER_TLS_CERT=~/.config/code-diver/tls/server.pem \
@@ -134,30 +204,17 @@ CODE_DIVER_OAUTH_ENABLED=1 \
 CODE_DIVER_OAUTH_ISSUER=https://mcp.example.internal:18080 \
 CODE_DIVER_OAUTH_JWT_SECRET_FILE=~/.config/code-diver/oauth-jwt.secret \
 CODE_DIVER_OAUTH_CONSENT_SECRET=one-time-code \
-code-diver serve --config ~/.config/code-diver/myproject.yml \
+uv run code-diver serve --config ~/.config/code-diver/myproject.yml \
   --host 127.0.0.1 --http-port 18080 --grpc-port 0
-
-# Or run the stdio MCP server for local CLI agents
-code-diver mcp
 ```
 
-### 2. Capabilities & Tools
-- **Synchronous Subsecond Search**: `code_diver_search`, `code_diver_symbols`, `code_diver_read`, `code_diver_tree`, `code_diver_info`. (For exact literal/regex text search, MCP agents should use their native grep/ripgrep tool; the standalone CLI `code-diver grep` remains available, powered by ripgrep crates.)
-- **Remote Ingest & Dynamic Indexing**: `TriggerIndex`, `IngestFiles` via REST and gRPC without container restarts.
-- **Asynchronous Task API**: `code_diver_submit_agent_search`, `code_diver_task_status`, `code_diver_task_result`, `code_diver_task_cancel`.
-
-### 3. Subagent for OpenCode
-A pre-tuned subagent template is provided in `integrations/opencode/code-diver.md`:
-```bash
-cp integrations/opencode/code-diver.md ~/.config/opencode/agent/code-diver.md
-```
-See detailed guides in [`docs/architecture/retrieval_and_mcp_architecture.md`](docs/architecture/retrieval_and_mcp_architecture.md), [`docs/integrations/mcp_server.md`](docs/integrations/mcp_server.md), and [`docs/integrations/agent_subagent.md`](docs/integrations/agent_subagent.md).
+> Note: In the Rust `v1.0.0` binary, `code-diver serve` is the local Unix-socket server for `code-diver shim`. The network HTTP + OAuth 2.1 + gRPC server above is served by the optional legacy Python CLI (`uv run code-diver serve`).
 
 ---
 
-## Cloud & Kubernetes Deployment (Team Search Service)
+## Cloud & Kubernetes Deployment (Optional Team Search Service)
 
-Deploy Code Diver as a shared team search platform backed by a central Qdrant cluster:
+Deploy the optional Python HTTP MCP + OAuth 2.1 server as a shared team search platform backed by a central Qdrant cluster:
 - **Docker Compose**: `deploy/docker/docker-compose.yml`
 - **Kubernetes (Kustomize)**: [`deploy/k8s/`](deploy/k8s/README.md) (`overlays/local` for home/dev, `overlays/work` for TLS + OAuth 2.1, `overlays/project-example` for multi-project setups)
 
@@ -167,19 +224,21 @@ See [`docs/deployment/cloud_k8s.md`](docs/deployment/cloud_k8s.md) for step-by-s
 
 ## Standalone Rust Engine Quickstart
 
+Install a prebuilt `v1.0.0` release with `install.sh` (see top of this README), or run the `code-diver` CLI directly after building from source (see [`docs/distribution/STANDALONE_RUST_GUIDE.md`](docs/distribution/STANDALONE_RUST_GUIDE.md)):
+
 ```bash
-# Build the standalone binary
-cargo build --release --bin code-diver --manifest-path native/code_diver_search_bin/Cargo.toml
+# Check health and dependencies (Qdrant, embedding, CE, meta-ranker weights)
+code-diver doctor
 
-# Check health and dependencies (Qdrant, embedding, CE)
-./native/code_diver_search_bin/target/release/code-diver doctor
+# Hybrid search (optionally scoped to a directory with --path-prefix)
+code-diver search "where is project structure dialog"
+code-diver search --path-prefix platform/lang-impl "rename refactoring processor"
 
-# Search
-./native/code_diver_search_bin/target/release/code-diver search \
-  "where is project structure dialog"
+# Fast parallel exact/regex search via ripgrep crates
+code-diver grep "RenameProcessor" --path platform/lang-impl
 ```
 
-## Python Setup (Legacy & Research Orchestration)
+## Python Setup (Legacy Prototype & Research Orchestration)
 
 Requires Python 3.11 or newer.
 

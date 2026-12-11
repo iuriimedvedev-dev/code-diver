@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
@@ -6,8 +6,20 @@ pub fn executable() -> &'static PathBuf {
     static HELPER: OnceLock<PathBuf> = OnceLock::new();
     HELPER.get_or_init(|| {
         let current = std::env::current_exe().unwrap();
-        let profile_dir = current.parent().unwrap().parent().unwrap();
-        let profile = profile_dir.file_name().unwrap().to_str().unwrap();
+        let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+            .map(PathBuf::from)
+            .or_else(|| {
+                current
+                    .ancestors()
+                    .find(|p| p.file_name().is_some_and(|n| n == "target"))
+                    .map(Path::to_path_buf)
+            })
+            .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target"));
+        let profile = if cfg!(debug_assertions) {
+            "dev"
+        } else {
+            "release"
+        };
         let output = Command::new(env!("CARGO"))
             .args([
                 "build",
@@ -19,9 +31,9 @@ pub fn executable() -> &'static PathBuf {
             ])
             .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"))
             .arg("--target-dir")
-            .arg(profile_dir.parent().unwrap())
+            .arg(&target_dir)
             .arg("--profile")
-            .arg(if profile == "debug" { "dev" } else { profile })
+            .arg(profile)
             .output()
             .expect("cannot build test-only runtime helper with Cargo");
         assert!(
